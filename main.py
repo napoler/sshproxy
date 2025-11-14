@@ -114,7 +114,10 @@ def parse_arguments():
 
 
 def validate_dependencies():
-    """验证依赖包"""
+    """验证并尝试安装依赖包"""
+    import subprocess
+    import sys
+
     required_packages = [
         ("PyQt5", "PyQt5"),
         ("paramiko", "paramiko"),
@@ -131,12 +134,30 @@ def validate_dependencies():
             missing_packages.append(package_name)
     
     if missing_packages:
-        print("错误: 缺少必要的依赖包:")
+        print("发现缺失的依赖包，正在尝试自动安装...")
         for package in missing_packages:
-            print(f"  - {package}")
-        print("\\n请运行以下命令安装依赖:")
-        print("pip install -r requirements.txt")
-        return False
+            print(f"  - 正在安装 {package}...")
+            try:
+                # 使用 sys.executable 确保使用当前 Python 环境的 pip
+                result = subprocess.run(
+                    [sys.executable, "-m", "pip", "install", package],
+                    check=True,
+                    capture_output=True,
+                    text=True
+                )
+                print(f"    ✓ {package} 安装成功。")
+            except subprocess.CalledProcessError as e:
+                print(f"    ✗ {package} 安装失败。")
+                print("错误信息:")
+                print(e.stderr)
+                print("\n请尝试手动运行 'pip install -r requirements.txt' 命令安装依赖。")
+                return False
+            except FileNotFoundError:
+                print("    ✗ 错误: 'pip' 命令未找到。请确保 pip 已经安装并配置在系统路径中。")
+                return False
+
+        print("\n所有依赖包已安装。请重新启动应用程序以应用更改。")
+        sys.exit(0)
     
     return True
 

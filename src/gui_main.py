@@ -16,6 +16,38 @@ from .config_import_export import ConfigImportDialog, ConfigExportDialog
 from .logger import logger
 
 
+class ConnectionTestThread(QThread):
+    """用于测试SSH连接的后台线程"""
+    finished = pyqtSignal(dict)
+
+    def __init__(self, config: TunnelConfig):
+        super().__init__()
+        self.config = config
+
+    def run(self):
+        """执行连接测试"""
+        test_tunnel = SSHTunnel(self.config)
+        try:
+            success = test_tunnel.test_connection()
+            result = {
+                "success": success,
+                "config": self.config,
+                "metrics": test_tunnel.metrics,
+                "error_message": test_tunnel.error_message
+            }
+        except Exception as e:
+            result = {
+                "success": False,
+                "config": self.config,
+                "metrics": {},
+                "error_message": str(e)
+            }
+        finally:
+            test_tunnel.stop()
+
+        self.finished.emit(result)
+
+
 class TunnelEditDialog(QDialog):
     """隧道编辑对话框"""
     def __init__(self, parent=None, tunnel_config: TunnelConfig = None):
@@ -227,72 +259,47 @@ class TunnelEditDialog(QDialog):
             self.key_file_edit.setText(file_path)
     
     def test_connection(self):
-        """测试SSH连接"""
+        """测试SSH连接（异步）"""
         try:
             config = self.get_tunnel_config()
-            
-            # 验证必要字段
-            if not config.name:
-                QMessageBox.warning(self, "验证失败", "请输入隧道名称")
-                self.name_edit.setFocus()
+
+            # 验证字段
+            if not all([config.name, config.ssh_host, config.ssh_username, config.get_password() or config.ssh_key_file]):
+                QMessageBox.warning(self, "验证失败", "请填写所有必填字段。")
                 return
-            
-            if not config.ssh_host:
-                QMessageBox.warning(self, "验证失败", "请输入SSH主机地址")
-                self.ssh_host_edit.setFocus()
-                return
-            
-            if not config.ssh_username:
-                QMessageBox.warning(self, "验证失败", "请输入SSH用户名")
-                self.username_edit.setFocus()
-                return
-            
-            if not config.ssh_password and not config.ssh_key_file:
-                QMessageBox.warning(self, "验证失败", "请输入密码或选择密钥文件")
-                self.password_edit.setFocus()
-                return
-            
-            # 创建测试隧道
-            test_tunnel = SSHTunnel(config)
-            
-            # 显示测试对话框
-            test_dialog = QMessageBox(self)
-            test_dialog.setWindowTitle("连接测试")
-            test_dialog.setText(f"正在测试连接到 {config.ssh_host}...")
-            test_dialog.setStandardButtons(QMessageBox.NoButton)
-            test_dialog.show()
-            
-            # 在后台线程中测试连接
-            def test_worker():
-                try:
-                    success = test_tunnel.test_connection()
-                    test_dialog.hide()
-                    
-                    if success:
-                        QMessageBox.information(self, "连接测试", 
-                            f"✓ 成功连接到 {config.ssh_host}\n\n"
-                            f"连接时间: {test_tunnel.metrics.connection_time:.2f}ms\n"
-                            f"延迟: {test_tunnel.metrics.latency:.2f}ms")
-                    else:
-                        error_msg = test_tunnel.error_message or "未知错误"
-                        QMessageBox.warning(self, "连接测试失败", 
-                            f"✗ 无法连接到 {config.ssh_host}\n\n错误信息: {error_msg}")
-                
-                except Exception as e:
-                    test_dialog.hide()
-                    QMessageBox.critical(self, "测试错误", f"连接测试过程中发生错误:\n{str(e)}")
-                
-                finally:
-                    test_tunnel.stop()
-            
-            # 启动测试线程
-            import threading
-            test_thread = threading.Thread(target=test_worker)
-            test_thread.daemon = True
-            test_thread.start()
-            
+
+            # 显示等待对话框
+            self.progress_dialog = QMessageBox(self)
+            self.progress_dialog.setWindowTitle("连接测试")
+            self.progress_dialog.setText(f"正在测试连接到 {config.ssh_host}...")
+            self.progress_dialog.setStandardButtons(QMessageBox.NoButton)
+            self.progress_dialog.show()
+
+            # 创建并启动工作线程
+            self.test_thread = ConnectionTestThread(config)
+            self.test_thread.finished.connect(self.on_test_finished)
+            self.test_thread.start()
+
         except Exception as e:
             QMessageBox.critical(self, "测试错误", f"无法开始连接测试:\n{str(e)}")
+
+    def on_test_finished(self, result):
+        """处理连接测试完成事件"""
+        self.progress_dialog.hide()
+
+        success = result.get("success")
+        config = result.get("config")
+        metrics = result.get("metrics")
+        error_msg = result.get("error_message")
+
+        if success:
+            QMessageBox.information(self, "连接测试",
+                f"✓ 成功连接到 {config.ssh_host}\n\n"
+                f"连接时间: {metrics.get('connection_time', 0):.2f}ms\n"
+                f"延迟: {metrics.get('latency', 0):.2f}ms")
+        else:
+            QMessageBox.warning(self, "连接测试失败",
+                f"✗ 无法连接到 {config.ssh_host}\n\n错误信息: {error_msg}")
     
     def on_tunnel_type_changed(self):
         """隧道类型变更处理"""

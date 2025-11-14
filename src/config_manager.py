@@ -21,18 +21,40 @@ class ConfigManager:
         self.ensure_config_dir()
         
     def ensure_config_dir(self):
-        """确保配置目录存在"""
-        if not os.path.exists(self.config_dir):
-            try:
-                os.makedirs(self.config_dir, exist_ok=True)
-            except PermissionError as e:
-                # 如果没有权限创建目录，尝试使用用户目录
-                import tempfile
-                user_config_dir = os.path.expanduser("~/.sshproxy")
-                os.makedirs(user_config_dir, exist_ok=True)
-                self.config_file = os.path.join(user_config_dir, "tunnels.json")
-                self.config_dir = user_config_dir
-                print(f"警告: 无法创建系统配置目录，使用用户目录: {user_config_dir}")
+        """确保配置目录存在，并在权限不足时提供备选方案"""
+        if os.path.exists(self.config_dir):
+            return
+
+        try:
+            os.makedirs(self.config_dir, exist_ok=True)
+        except PermissionError:
+            from PyQt5.QtWidgets import QMessageBox, QApplication
+            import sys
+
+            app = QApplication.instance() or QApplication(sys.argv)
+
+            user_config_dir = os.path.expanduser("~/.sshproxy")
+            reply = QMessageBox.warning(
+                None,
+                "权限错误",
+                f"无法在默认位置创建配置目录：\n{self.config_dir}\n\n"
+                f"是否同意在用户主目录下创建备用配置目录？\n{user_config_dir}",
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.Yes
+            )
+
+            if reply == QMessageBox.Yes:
+                try:
+                    os.makedirs(user_config_dir, exist_ok=True)
+                    self.config_file = os.path.join(user_config_dir, "tunnels.json")
+                    self.config_dir = user_config_dir
+                    QMessageBox.information(None, "成功", f"配置目录已创建于：\n{user_config_dir}")
+                except Exception as e:
+                    QMessageBox.critical(None, "创建失败", f"无法创建备用配置目录：\n{e}")
+                    sys.exit(1)
+            else:
+                QMessageBox.critical(None, "错误", "配置目录无法创建，程序将退出。")
+                sys.exit(1)
     
     def load_config(self) -> Dict[str, Any]:
         """加载配置文件"""
@@ -91,6 +113,7 @@ class ConfigManager:
                 # 设置默认值以兼容旧配置
                 tunnel_data.setdefault("tunnel_type", "local")
                 tunnel_data.setdefault("socks5_bind_address", "127.0.0.1")
+                tunnel_data.setdefault("auto_start", False)
                 
                 tunnel_config = TunnelConfig(**tunnel_data)
                 tunnels.append(tunnel_config)
@@ -115,7 +138,8 @@ class ConfigManager:
                 "local_host": tunnel.local_host,
                 "local_port": tunnel.local_port,
                 "remote_host": tunnel.remote_host,
-                "remote_port": tunnel.remote_port
+                "remote_port": tunnel.remote_port,
+                "auto_start": tunnel.auto_start
             }
             
             # 添加SOCKS5相关字段

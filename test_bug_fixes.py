@@ -59,7 +59,7 @@ def test_config_management():
         from src.config_manager import ConfigManager
         
         # 创建配置管理器
-        config_manager = ConfigManager("test_config.json")
+        config_manager = ConfigManager("config/test_config.json")
         
         # 测试基本操作
         settings = config_manager.get_settings()
@@ -76,7 +76,7 @@ def test_config_management():
         
         # 清理测试文件
         try:
-            os.remove("test_config.json")
+            os.remove("config/test_config.json")
         except:
             pass
         

@@ -9,14 +9,14 @@ import sys
 import os
 
 # 添加src目录到Python路径
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), 'src'))
+sys.path.insert(0, os.path.dirname(__file__))
 
 def test_config_manager():
     """测试ConfigManager类"""
     print("测试ConfigManager类...")
     
     try:
-        from config_manager import ConfigManager
+        from src.config_manager import ConfigManager
         
         # 创建配置管理器
         config_manager = ConfigManager("config/tunnels.json")

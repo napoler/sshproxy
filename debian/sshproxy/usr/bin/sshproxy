@@ -1,0 +1,14 @@
+#!/bin/bash
+# SSH隧道管理器启动脚本
+
+# 设置环境变量以避免OpenGL问题
+export QT_OPENGL="software"
+export QT_XCB_FORCE_SOFTWARE_OPENGL="1"
+export LIBGL_ALWAYS_SOFTWARE="1"
+
+# 设置配置目录
+export SSHPROXY_CONFIG_DIR="/etc/sshproxy"
+export SSHPROXY_LOG_DIR="/var/log/sshproxy"
+
+# 启动应用
+python3 /usr/bin/sshproxy_app.py "$@"

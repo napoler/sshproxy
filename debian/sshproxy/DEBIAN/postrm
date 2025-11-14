@@ -1,0 +1,21 @@
+#!/bin/bash
+set -e
+
+if [ "$1" = "purge" ]; then
+    # 删除配置文件
+    rm -rf /etc/sshproxy || true
+    rm -rf /var/log/sshproxy || true
+    
+    # 删除用户
+    if getent passwd sshproxy >/dev/null 2>&1; then
+        deluser --system sshproxy || true
+    fi
+fi
+
+# 更新桌面数据库
+update-desktop-database -q /usr/share/applications || true
+
+# 更新图标缓存
+gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+
+echo "SSH隧道管理器卸载完成"

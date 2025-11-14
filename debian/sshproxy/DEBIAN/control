@@ -1,0 +1,18 @@
+Package: sshproxy
+Version: 1.0.0
+Section: net
+Priority: optional
+Architecture: all
+Installed-Size: 632
+Depends: python3 (>= 3.7), python3-pyqt5, python3-paramiko, python3-psutil, python3-cryptography
+Maintainer: SSH Proxy Team <sshproxy@example.com>
+Description: SSH隧道管理器
+ 一个功能强大的SSH隧道和SOCKS5代理管理工具
+ .
+ 特性:
+  • 图形化界面管理SSH隧道
+  • 支持本地端口转发和SOCKS5代理
+  • 网络连通性测试和延迟监控
+  • 端口占用检测和自动解决
+  • 配置导入导出功能
+Homepage: https://github.com/napoler/sshproxy

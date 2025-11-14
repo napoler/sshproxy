@@ -1,0 +1,34 @@
+#!/bin/bash
+set -e
+
+# 创建配置目录
+mkdir -p /etc/sshproxy
+mkdir -p /var/log/sshproxy
+
+# 设置权限
+chmod 755 /etc/sshproxy
+chmod 755 /var/log/sshproxy
+
+# 创建默认配置文件
+if [ ! -f /etc/sshproxy/tunnels.json ]; then
+    cat > /etc/sshproxy/tunnels.json << 'EOF'
+{
+  "tunnels": [],
+  "settings": {
+    "auto_start": false,
+    "minimize_to_tray": true,
+    "check_interval": 5
+  }
+}
+EOF
+    chmod 644 /etc/sshproxy/tunnels.json
+fi
+
+# 更新桌面数据库
+update-desktop-database -q /usr/share/applications || true
+
+# 更新图标缓存
+gtk-update-icon-cache -q -t -f /usr/share/icons/hicolor || true
+
+echo "SSH隧道管理器安装完成！"
+echo "使用 'sshproxy' 命令启动应用"

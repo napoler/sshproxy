@@ -1,0 +1,13 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=SSH隧道管理器
+Name[en]=SSH Tunnel Manager
+Comment=管理SSH隧道和SOCKS5代理
+Comment[en]=Manage SSH tunnels and SOCKS5 proxy
+Exec=sshproxy
+Icon=sshproxy
+Terminal=false
+Categories=Network;RemoteAccess;
+Keywords=ssh;tunnel;proxy;socks5;network;
+StartupNotify=true

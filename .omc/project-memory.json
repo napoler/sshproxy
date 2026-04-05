@@ -1,0 +1,151 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1775424817774,
+  "projectRoot": "/mnt/data/dev/sshproxy",
+  "techStack": {
+    "languages": [
+      {
+        "name": "Python",
+        "version": null,
+        "confidence": "high",
+        "markers": [
+          "requirements.txt"
+        ]
+      }
+    ],
+    "frameworks": [],
+    "packageManager": "pip",
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": null,
+    "testCommand": null,
+    "lintCommand": null,
+    "devCommand": null,
+    "scripts": {}
+  },
+  "conventions": {
+    "namingStyle": "snake_case",
+    "importStyle": null,
+    "testPattern": null,
+    "fileOrganization": null
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [
+      "docs",
+      "src"
+    ],
+    "gitBranches": {
+      "defaultBranch": "main",
+      "branchingStrategy": null
+    }
+  },
+  "customNotes": [],
+  "directoryMap": {
+    "config": {
+      "path": "config",
+      "purpose": "Configuration files",
+      "fileCount": 1,
+      "lastAccessed": 1775424817741,
+      "keyFiles": []
+    },
+    "debian": {
+      "path": "debian",
+      "purpose": null,
+      "fileCount": 0,
+      "lastAccessed": 1775424817750,
+      "keyFiles": []
+    },
+    "docs": {
+      "path": "docs",
+      "purpose": "Documentation",
+      "fileCount": 5,
+      "lastAccessed": 1775424817758,
+      "keyFiles": [
+        "API_REFERENCE.md",
+        "DEVELOPMENT.md",
+        "DEVELOPMENT_DETAILED.md",
+        "PROJECT_OVERVIEW.md",
+        "USER_MANUAL.md"
+      ]
+    },
+    "src": {
+      "path": "src",
+      "purpose": "Source code",
+      "fileCount": 10,
+      "lastAccessed": 1775424817763,
+      "keyFiles": [
+        "__init__.py",
+        "config_import_export.py",
+        "config_manager.py",
+        "error_handler.py",
+        "gui_main.py"
+      ]
+    }
+  },
+  "hotPaths": [
+    {
+      "path": "task_plan.md",
+      "accessCount": 12,
+      "lastAccessed": 1775425311036,
+      "type": "file"
+    },
+    {
+      "path": "",
+      "accessCount": 3,
+      "lastAccessed": 1775425137937,
+      "type": "directory"
+    },
+    {
+      "path": "findings.md",
+      "accessCount": 3,
+      "lastAccessed": 1775425285655,
+      "type": "file"
+    },
+    {
+      "path": "progress.md",
+      "accessCount": 3,
+      "lastAccessed": 1775425318387,
+      "type": "file"
+    },
+    {
+      "path": "docs/PROJECT_OVERVIEW.md",
+      "accessCount": 1,
+      "lastAccessed": 1775424857145,
+      "type": "file"
+    },
+    {
+      "path": "README.md",
+      "accessCount": 1,
+      "lastAccessed": 1775424857293,
+      "type": "file"
+    },
+    {
+      "path": "docs/DEVELOPMENT.md",
+      "accessCount": 1,
+      "lastAccessed": 1775424857421,
+      "type": "file"
+    },
+    {
+      "path": "src/ssh_tunnel.py",
+      "accessCount": 1,
+      "lastAccessed": 1775424876485,
+      "type": "file"
+    },
+    {
+      "path": "CLAUDE.md",
+      "accessCount": 1,
+      "lastAccessed": 1775424942656,
+      "type": "file"
+    },
+    {
+      "path": "PACKAGING.md",
+      "accessCount": 1,
+      "lastAccessed": 1775425137675,
+      "type": "file"
+    }
+  ],
+  "userDirectives": []
+}

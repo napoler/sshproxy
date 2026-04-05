@@ -106,9 +106,15 @@
     },
     {
       "path": "",
-      "accessCount": 5,
-      "lastAccessed": 1775426194807,
+      "accessCount": 6,
+      "lastAccessed": 1775426689036,
       "type": "directory"
+    },
+    {
+      "path": "README.md",
+      "accessCount": 6,
+      "lastAccessed": 1775426769001,
+      "type": "file"
     },
     {
       "path": "progress.md",
@@ -120,6 +126,12 @@
       "path": "findings.md",
       "accessCount": 3,
       "lastAccessed": 1775425285655,
+      "type": "file"
+    },
+    {
+      "path": "Dockerfile",
+      "accessCount": 3,
+      "lastAccessed": 1775426674765,
       "type": "file"
     },
     {
@@ -135,12 +147,6 @@
       "type": "file"
     },
     {
-      "path": "Dockerfile",
-      "accessCount": 2,
-      "lastAccessed": 1775426155755,
-      "type": "file"
-    },
-    {
       "path": "src",
       "accessCount": 2,
       "lastAccessed": 1775426385558,
@@ -150,12 +156,6 @@
       "path": "docs/PROJECT_OVERVIEW.md",
       "accessCount": 1,
       "lastAccessed": 1775424857145,
-      "type": "file"
-    },
-    {
-      "path": "README.md",
-      "accessCount": 1,
-      "lastAccessed": 1775424857293,
       "type": "file"
     },
     {

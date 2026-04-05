@@ -16,12 +16,26 @@
 - **配置导入导出** - 支持配置文件的备份和迁移
 - **日志系统** - 完整的日志记录和查看功能
 
+### 代理模式支持
+- **本地端口转发** - 传统的SSH本地端口转发模式
+- **SOCKS5代理** - 支持局域网共享，绑定0.0.0.0（RFC 1928）
+- **SOCKS5认证** - 支持RFC 1929用户名/密码认证
+- **HTTP代理** - 支持HTTP CONNECT代理模式，不依赖局域网
+
 ### 高级功能
+- **连接池** - 支持1-20个并发连接（默认5个），提升吞吐量
+- **自动重连** - 指数退避重连策略（1s base, 60s max）
+- **健康检查** - 内置隧道稳定性监控，自动故障检测
 - **网络性能测试** - 延迟测试、带宽测试、丢包率检测
 - **隧道分组管理** - 支持将隧道分组批量管理
-- **自动重连机制** - 连接断开时自动重连
 - **系统托盘集成** - 最小化到系统托盘后台运行
 - **一键启动脚本** - 跨平台启动脚本，自动检查依赖
+
+### Docker部署
+- **容器化部署** - Dockerfile + docker-compose完整配置
+- **健康检查** - 内置SOCKS5端口健康检测
+- **无头模式** - PyQt5 headless运行（QT_QPA_PLATFORM=offscreen）
+- **自动启动** - AUTO_START环境变量支持
 
 ## 📦 安装说明
 
@@ -59,7 +73,43 @@ pip install -r requirements.txt
 python main.py
 ```
 
-### 使用启动脚本（推荐）
+### Docker部署（推荐用于服务器）
+
+#### 前置要求
+- Docker Engine 20.10+
+- Docker Compose 2.0+
+
+#### 快速启动
+```bash
+# 构建并启动
+docker compose up -d
+
+# 查看状态
+docker compose ps
+
+# 查看日志
+docker compose logs -f
+
+# 停止服务
+docker compose down
+```
+
+#### 端口说明
+| 端口 | 说明 |
+|------|------|
+| 1080 | SOCKS5代理端口 |
+| 8080 | HTTP代理端口 |
+| 8081 | GUI管理端口（可选） |
+
+#### 环境变量
+| 变量 | 默认值 | 说明 |
+|------|--------|------|
+| `SOCKS5_PORT` | 1080 | SOCKS5代理端口 |
+| `HTTP_PROXY_PORT` | 8080 | HTTP代理端口 |
+| `AUTO_START` | true | 自动启动隧道 |
+| `LOG_LEVEL` | INFO | 日志级别 |
+
+#### 使用启动脚本（推荐）
 
 #### Windows
 ```bash
@@ -191,7 +241,17 @@ SSH主机: redis-server.com
       "local_host": "127.0.0.1",
       "local_port": 8080,
       "remote_host": "127.0.0.1",
-      "remote_port": 80
+      "remote_port": 80,
+      "tunnel_type": "local",
+      "socks5_bind_address": "0.0.0.0",
+      "socks5_auth_enabled": false,
+      "socks5_username": "",
+      "socks5_password": "",
+      "http_proxy_port": 8080,
+      "http_auth_enabled": false,
+      "http_username": "",
+      "http_password": "",
+      "max_connections": 5
     }
   ],
   "settings": {
@@ -206,6 +266,26 @@ SSH主机: redis-server.com
 - **auto_start**: 是否自动启动所有隧道
 - **minimize_to_tray**: 是否最小化到系统托盘
 - **check_interval**: 状态检查间隔（秒）
+
+### 隧道类型说明
+| 类型 | tunnel_type值 | 说明 |
+|------|---------------|------|
+| 本地端口转发 | `local` | 传统SSH端口转发 |
+| SOCKS5代理 | `socks5` | 支持局域网共享，绑定0.0.0.0 |
+| HTTP代理 | `http` | HTTP CONNECT模式，不依赖局域网 |
+
+### SOCKS5代理配置
+- **socks5_bind_address**: 绑定地址，`0.0.0.0`表示接受所有网卡连接
+- **socks5_auth_enabled**: 是否启用RFC 1929认证
+- **socks5_username/socks5_password**: 认证凭据
+
+### HTTP代理配置
+- **http_proxy_port**: HTTP代理监听端口（默认8080）
+- **http_auth_enabled**: 是否启用Basic认证
+- **http_username/http_password**: Basic认证凭据
+
+### 连接池配置
+- **max_connections**: 最大并发连接数（1-20，默认5）
 
 ## 📋 命令行参数
 

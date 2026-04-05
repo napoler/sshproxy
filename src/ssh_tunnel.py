@@ -44,8 +44,13 @@ class TunnelConfig:
     local_port: int = 0
     remote_host: str = "127.0.0.1"
     remote_port: int = 0
-    tunnel_type: str = "local"  # "local", "remote", "socks5"
+    tunnel_type: str = "local"  # "local", "remote", "socks5", "http"
     socks5_bind_address: str = "127.0.0.1"  # SOCKS5绑定地址
+    http_proxy_port: int = 8080  # HTTP代理端口
+    http_auth_enabled: bool = False  # HTTP代理是否启用Basic认证
+    http_username: str = ""  # HTTP代理用户名
+    http_password: str = ""  # HTTP代理密码
+    max_connections: int = 5  # 最大连接数
     
     def get_password(self) -> str:
         """安全地获取密码"""
@@ -463,6 +468,460 @@ class SOCKS5Server:
                 pass
 
 
+class HTTPProxyServer:
+    """HTTP 代理服务器，支持 HTTP CONNECT 方法和 Basic Authentication"""
+
+    def __init__(
+        self,
+        local_address: str,
+        local_port: int,
+        ssh_transport: paramiko.Transport,
+        auth_enabled: bool = False,
+        username: str = "",
+        password: str = ""
+    ):
+        """
+        初始化 HTTP 代理服务器
+
+        Args:
+            local_address: 本地监听地址
+            local_port: 本地监听端口
+            ssh_transport: Paramiko SSH 传输通道
+            auth_enabled: 是否启用 Basic 认证
+            username: Basic 认证用户名
+            password: Basic 认证密码
+        """
+        self.local_address = local_address
+        self.local_port = local_port
+        self.ssh_transport = ssh_transport
+        self.auth_enabled = auth_enabled
+        self.username = username
+        self.password = password
+        self.server_socket: Optional[socket.socket] = None
+        self.stop_event = threading.Event()
+        self.client_threads: List[threading.Thread] = []
+        self.threads_lock = threading.Lock()
+
+    def start(self) -> bool:
+        """启动 HTTP 代理服务器"""
+        try:
+            self.server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            self.server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            self.server_socket.bind((self.local_address, self.local_port))
+            self.server_socket.listen(5)
+
+            print(f"HTTP代理服务器启动成功，监听 {self.local_address}:{self.local_port}")
+
+            # 启动服务器线程
+            server_thread = threading.Thread(target=self._server_loop, daemon=True)
+            server_thread.start()
+
+            return True
+        except Exception as e:
+            print(f"启动HTTP代理服务器失败: {e}")
+            raise Exception(f"启动HTTP代理服务器失败: {e}")
+
+    def stop(self):
+        """停止 HTTP 代理服务器"""
+        self.stop_event.set()
+
+        # 关闭服务器套接字
+        if self.server_socket:
+            try:
+                self.server_socket.close()
+            except Exception:
+                pass
+
+        # 线程安全地等待所有客户端线程结束
+        with self.threads_lock:
+            threads_to_join = self.client_threads.copy()
+
+        for thread in threads_to_join:
+            try:
+                if thread.is_alive():
+                    thread.join(timeout=2)
+                    if thread.is_alive():
+                        print(f"警告: 客户端线程未能在2秒内正常结束")
+            except Exception as e:
+                print(f"等待客户端线程结束时出错: {e}")
+
+    def _server_loop(self):
+        """服务器主循环"""
+        print(f"HTTP代理服务器主循环开始")
+        while not self.stop_event.is_set():
+            try:
+                # 使用 select 来避免阻塞
+                readable, _, _ = select.select([self.server_socket], [], [], 1.0)
+                if readable:
+                    client_socket, client_address = self.server_socket.accept()
+                    print(f"HTTP代理客户端连接: {client_address}")
+
+                    # 为每个客户端创建新线程
+                    client_thread = threading.Thread(
+                        target=self._handle_client,
+                        args=(client_socket, client_address),
+                        daemon=True
+                    )
+                    client_thread.start()
+
+                    # 线程安全地添加到线程列表
+                    with self.threads_lock:
+                        self.client_threads.append(client_thread)
+
+            except Exception as e:
+                if not self.stop_event.is_set():
+                    print(f"HTTP代理服务器错误: {e}")
+        print("HTTP代理服务器主循环结束")
+
+    def _handle_client(self, client_socket: socket.socket, client_address: Tuple[str, int]):
+        """处理客户端连接"""
+        ssh_channel = None
+        try:
+            # 处理 HTTP CONNECT 请求
+            target_host, target_port, auth_ok = self._handle_http_connect(client_socket)
+            if not auth_ok:
+                return
+
+            if not target_host:
+                return
+
+            # 获取 SSH channel 引用
+            ssh_channel = getattr(client_socket, 'ssh_channel', None)
+
+            # 开始转发数据
+            self._forward_data(client_socket)
+
+        except Exception as e:
+            print(f"处理HTTP代理客户端 {client_address} 时出错: {e}")
+        finally:
+            # 确保 SSH channel 被正确关闭
+            if ssh_channel:
+                try:
+                    if not ssh_channel.closed:
+                        ssh_channel.close()
+                except Exception:
+                    pass
+
+            # 确保客户端 socket 被关闭
+            try:
+                client_socket.close()
+            except Exception:
+                pass
+
+    def _validate_basic_auth(self, auth_header: str) -> bool:
+        """
+        验证 Basic Authentication 凭证
+
+        Args:
+            auth_header: Authorization header 值
+
+        Returns:
+            验证是否通过
+        """
+        if not auth_header.startswith("Basic "):
+            return False
+
+        try:
+            # 提取 Base64 编码的凭证
+            encoded = auth_header[6:].strip()
+
+            # 修复 Base64 填充问题
+            padding = 4 - (len(encoded) % 4)
+            if padding != 4:
+                encoded += "=" * padding
+
+            decoded = base64.b64decode(encoded).decode("utf-8")
+
+            # 格式: username:password
+            if ":" not in decoded:
+                return False
+
+            user, pwd = decoded.split(":", 1)
+            return user == self.username and pwd == self.password
+        except Exception:
+            return False
+
+    def _handle_http_connect(self, client_socket: socket.socket) -> Tuple[Optional[str], int, bool]:
+        """
+        处理 HTTP CONNECT 请求
+
+        Args:
+            client_socket: 客户端套接字
+
+        Returns:
+            Tuple[目标主机, 目标端口, 是否需要认证],
+            目标主机为空表示连接失败
+        """
+        target_host: Optional[str] = None
+        target_port: int = 0
+
+        try:
+            # 读取请求行
+            request_line = self._read_line(client_socket)
+            if not request_line:
+                return None, 0, True
+
+            parts = request_line.strip().split()
+            if len(parts) < 3:
+                self._send_response(client_socket, 400, "Bad Request", "请求格式错误")
+                return None, 0, True
+
+            method, target, http_version = parts[0], parts[1], parts[2]
+
+            # 解析目标地址 (host:port)
+            if method != "CONNECT":
+                self._send_response(client_socket, 405, "Method Not Allowed", "仅支持 CONNECT 方法")
+                return None, 0, True
+
+            if ":" not in target:
+                self._send_response(client_socket, 400, "Bad Request", "目标地址格式错误，请使用 host:port")
+                return None, 0, True
+
+            target_host, port_str = target.split(":", 1)
+            try:
+                target_port = int(port_str)
+            except ValueError:
+                self._send_response(client_socket, 400, "Bad Request", "端口号无效")
+                return None, 0, True
+
+            # 读取并处理 headers
+            headers: Dict[str, str] = {}
+            while True:
+                line = self._read_line(client_socket)
+                if not line or line == "\r\n" or line == "\n":
+                    break
+                if ": " in line:
+                    key, value = line.split(": ", 1)
+                    headers[key.strip().lower()] = value.strip()
+                elif line.strip():
+                    # 处理没有空格分隔的 header
+                    if ":" in line:
+                        key, value = line.split(":", 1)
+                        headers[key.strip().lower()] = value.strip()
+
+            # 验证 Basic 认证 (如果启用)
+            if self.auth_enabled:
+                auth_header = headers.get("proxy-authorization", "")
+                if not self._validate_basic_auth(auth_header):
+                    self._send_response(
+                        client_socket,
+                        407,
+                        "Proxy Authentication Required",
+                        "需要有效的代理认证凭证",
+                        proxy_authenticate=True
+                    )
+                    return None, 0, False
+
+            # 通过 SSH 建立到目标的连接
+            try:
+                print(f"HTTP代理: 尝试连接到 {target_host}:{target_port}")
+
+                channel = self.ssh_transport.open_channel(
+                    'direct-tcpip',
+                    (target_host, target_port),
+                    ('', 0)
+                )
+                print(f"HTTP代理: 成功创建通道到 {target_host}:{target_port}")
+
+            except Exception as e:
+                print(f"HTTP代理: 连接失败 {target_host}:{target_port} - {e}")
+                error_msg = str(e).lower()
+                if "name or service not known" in error_msg or "host" in error_msg:
+                    status_code, reason = 502, "Bad Gateway"
+                elif "connection refused" in error_msg:
+                    status_code, reason = 502, "Bad Gateway"
+                elif "timeout" in error_msg:
+                    status_code, reason = 504, "Gateway Timeout"
+                else:
+                    status_code, reason = 502, "Bad Gateway"
+                self._send_response(client_socket, status_code, reason, str(e))
+                return None, 0, True
+
+            # 保存 channel 供后续使用
+            client_socket.ssh_channel = channel
+
+            # 发送成功响应
+            response = "HTTP/1.1 200 Connection Established\r\n\r\n"
+            client_socket.send(response.encode("utf-8"))
+
+            return target_host, target_port, True
+
+        except Exception as e:
+            print(f"HTTP代理: 处理请求时出错 - {e}")
+            try:
+                self._send_response(client_socket, 500, "Internal Server Error", str(e))
+            except Exception:
+                pass
+            return None, 0, True
+
+    def _read_line(self, sock: socket.socket) -> str:
+        """
+        从套接字读取一行数据
+
+        Args:
+            sock: 套接字对象
+
+        Returns:
+            读取的行数据
+        """
+        line = b""
+        try:
+            while True:
+                chunk = sock.recv(1)
+                if not chunk:
+                    break
+                line += chunk
+                # 检查行尾
+                if line.endswith(b"\r\n"):
+                    break
+                if line.endswith(b"\n") and not line.endswith(b"\r\n"):
+                    break
+                # 防止无限循环
+                if len(line) > 4096:
+                    break
+            return line.decode("utf-8", errors="replace")
+        except Exception:
+            return line.decode("utf-8", errors="replace") if line else ""
+
+    def _send_response(
+        self,
+        client_socket: socket.socket,
+        status_code: int,
+        reason: str,
+        message: str = "",
+        proxy_authenticate: bool = False
+    ):
+        """
+        发送 HTTP 响应
+
+        Args:
+            client_socket: 客户端套接字
+            status_code: HTTP 状态码
+            reason: 状态原因
+            message: 响应消息体
+            proxy_authenticate: 是否发送 Proxy-Authenticate header
+        """
+        try:
+            response_lines = [f"HTTP/1.1 {status_code} {reason}\r\n"]
+
+            if proxy_authenticate and self.auth_enabled:
+                response_lines.append("Proxy-Authenticate: Basic realm=\"HTTPProxy\"\r\n")
+
+            if message:
+                body = f"<html><body><h1>{status_code} {reason}</h1><p>{message}</p></body></html>"
+                response_lines.append(f"Content-Type: text/html\r\n")
+                response_lines.append(f"Content-Length: {len(body.encode('utf-8'))}\r\n")
+                response_lines.append("\r\n")
+                response_lines.append(body)
+            else:
+                response_lines.append("Content-Length: 0\r\n")
+                response_lines.append("\r\n")
+
+            response = "".join(response_lines)
+            client_socket.send(response.encode("utf-8"))
+        except Exception:
+            pass
+
+    def _forward_data(self, client_socket: socket.socket):
+        """转发客户端与 SSH channel 之间的数据"""
+        channel = None
+        try:
+            channel = client_socket.ssh_channel
+
+            while not self.stop_event.is_set():
+                # 使用 select 检查可读的套接字
+                readable, _, exceptional = select.select(
+                    [client_socket, channel], [], [client_socket, channel], 1.0
+                )
+
+                if exceptional:
+                    break
+
+                for sock in readable:
+                    if sock is client_socket:
+                        # 从客户端读取数据，发送到远程
+                        try:
+                            data = client_socket.recv(4096)
+                            if not data:
+                                break
+                            if channel and not channel.closed:
+                                channel.send(data)
+                        except (ConnectionError, OSError):
+                            break
+
+                    elif sock is channel:
+                        # 从远程读取数据，发送到客户端
+                        try:
+                            data = channel.recv(4096)
+                            if not data:
+                                break
+                            client_socket.send(data)
+                        except (ConnectionError, OSError):
+                            break
+
+        except Exception as e:
+            print(f"HTTP代理数据转发错误: {e}")
+        finally:
+            # 确保资源被正确清理
+            try:
+                if hasattr(client_socket, 'ssh_channel') and client_socket.ssh_channel:
+                    if not client_socket.ssh_channel.closed:
+                        client_socket.ssh_channel.close()
+            except Exception:
+                pass
+
+            try:
+                client_socket.close()
+            except Exception:
+                pass
+
+
+class ConnectionPool:
+    """SSH 通道连接池，用于多重连接提升性能"""
+
+    def __init__(self, ssh_transport: paramiko.Transport, max_connections: int = 5):
+        self.ssh_transport = ssh_transport
+        self.max_connections = max_connections
+        self.pool: List[paramiko.Channel] = []
+        self.lock = threading.Lock()
+
+    def acquire(self) -> Optional[paramiko.Channel]:
+        """获取连接"""
+        with self.lock:
+            if self.pool:
+                channel = self.pool.pop()
+                # 检查通道是否仍然可用
+                if channel and not channel.closed:
+                    return channel
+            # 池为空或无可用通道，创建新连接
+            try:
+                channel = self.ssh_transport.open_channel("direct-tcpip", ("127.0.0.1", 0), ("", 0))
+                return channel
+            except Exception:
+                return None
+
+    def release(self, channel: paramiko.Channel):
+        """释放连接回池"""
+        if channel is None or channel.closed:
+            return
+        with self.lock:
+            if len(self.pool) < self.max_connections:
+                self.pool.append(channel)
+            else:
+                channel.close()
+
+    def close_all(self):
+        """关闭所有连接"""
+        with self.lock:
+            for channel in self.pool:
+                try:
+                    if not channel.closed:
+                        channel.close()
+                except Exception:
+                    pass
+            self.pool.clear()
+
+
 class SSHTunnel:
     def __init__(self, config: TunnelConfig, status_callback: Optional[Callable] = None):
         self.config = config
@@ -475,6 +934,7 @@ class SSHTunnel:
         self.error_message = ""
         self.port_info = None
         self.socks5_server = None
+        self.http_proxy_server = None
         
     def _update_status(self, status: TunnelStatus, error_msg: str = ""):
         self.status = status
@@ -551,6 +1011,17 @@ class SSHTunnel:
                     self.transport
                 )
                 self.socks5_server.start()
+            elif self.config.tunnel_type == "http":
+                # 启动HTTP代理服务器
+                self.http_proxy_server = HTTPProxyServer(
+                    self.config.local_host,
+                    self.config.http_proxy_port,
+                    self.transport,
+                    auth_enabled=self.config.http_auth_enabled,
+                    username=self.config.http_username,
+                    password=self.config.http_password
+                )
+                self.http_proxy_server.start()
             else:
                 # 创建传统端口转发
                 self.transport.request_port_forward(
@@ -602,6 +1073,15 @@ class SSHTunnel:
                     print(f"停止SOCKS5服务器时出错: {e}")
                 finally:
                     self.socks5_server = None
+
+            # 停止HTTP代理服务器
+            if self.http_proxy_server:
+                try:
+                    self.http_proxy_server.stop()
+                except Exception as e:
+                    print(f"停止HTTP代理服务器时出错: {e}")
+                finally:
+                    self.http_proxy_server = None
             
             # 关闭SSH传输
             if self.transport:
@@ -649,9 +1129,39 @@ class SSHTunnel:
     def find_available_port(self) -> int:
         """查找可用端口"""
         return PortChecker.find_available_port(
-            self.config.local_host, 
+            self.config.local_host,
             self.config.local_port + 1
         )
+
+
+class ReconnectManager:
+    """自动重连管理器"""
+
+    def __init__(self, tunnel: SSHTunnel, max_retries: int = 10,
+                 base_delay: float = 1.0, max_delay: float = 60.0):
+        self.tunnel = tunnel
+        self.max_retries = max_retries
+        self.base_delay = base_delay
+        self.max_delay = max_delay
+        self.current_delay = base_delay
+        self.retry_count = 0
+
+    def should_reconnect(self) -> bool:
+        """检查是否应该重连"""
+        if self.retry_count >= self.max_retries:
+            return False
+        return True
+
+    def wait_before_reconnect(self):
+        """指数退避等待"""
+        time.sleep(self.current_delay)
+        # 指数退避，最大延迟不超过 max_delay
+        self.current_delay = min(self.current_delay * 2, self.max_delay)
+
+    def reset(self):
+        """重置重连状态"""
+        self.current_delay = self.base_delay
+        self.retry_count = 0
 
 
 class NetworkTester:

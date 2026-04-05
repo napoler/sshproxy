@@ -93,6 +93,12 @@
       "type": "file"
     },
     {
+      "path": "src/ssh_tunnel.py",
+      "accessCount": 15,
+      "lastAccessed": 1775425726062,
+      "type": "file"
+    },
+    {
       "path": "",
       "accessCount": 3,
       "lastAccessed": 1775425137937,
@@ -108,12 +114,6 @@
       "path": "progress.md",
       "accessCount": 3,
       "lastAccessed": 1775425318387,
-      "type": "file"
-    },
-    {
-      "path": "src/ssh_tunnel.py",
-      "accessCount": 2,
-      "lastAccessed": 1775425343355,
       "type": "file"
     },
     {
@@ -144,6 +144,12 @@
       "path": "PACKAGING.md",
       "accessCount": 1,
       "lastAccessed": 1775425137675,
+      "type": "file"
+    },
+    {
+      "path": "docs/IMPLEMENTATION_PLAN.md",
+      "accessCount": 1,
+      "lastAccessed": 1775425436977,
       "type": "file"
     }
   ],

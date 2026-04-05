@@ -88,8 +88,8 @@
   "hotPaths": [
     {
       "path": "task_plan.md",
-      "accessCount": 12,
-      "lastAccessed": 1775425311036,
+      "accessCount": 15,
+      "lastAccessed": 1775425370379,
       "type": "file"
     },
     {
@@ -111,6 +111,12 @@
       "type": "file"
     },
     {
+      "path": "src/ssh_tunnel.py",
+      "accessCount": 2,
+      "lastAccessed": 1775425343355,
+      "type": "file"
+    },
+    {
       "path": "docs/PROJECT_OVERVIEW.md",
       "accessCount": 1,
       "lastAccessed": 1775424857145,
@@ -126,12 +132,6 @@
       "path": "docs/DEVELOPMENT.md",
       "accessCount": 1,
       "lastAccessed": 1775424857421,
-      "type": "file"
-    },
-    {
-      "path": "src/ssh_tunnel.py",
-      "accessCount": 1,
-      "lastAccessed": 1775424876485,
       "type": "file"
     },
     {

@@ -201,12 +201,34 @@ class PortChecker:
 
 
 class SOCKS5Server:
-    """SOCKS5代理服务器"""
-    
-    def __init__(self, local_address: str, local_port: int, ssh_transport: paramiko.Transport):
+    """SOCKS5代理服务器，支持用户名密码认证 (RFC 1929)"""
+
+    def __init__(
+        self,
+        local_address: str,
+        local_port: int,
+        ssh_transport: paramiko.Transport,
+        auth_enabled: bool = False,
+        username: str = "",
+        password: str = ""
+    ):
+        """
+        初始化 SOCKS5 代理服务器
+
+        Args:
+            local_address: 本地监听地址
+            local_port: 本地监听端口
+            ssh_transport: Paramiko SSH 传输通道
+            auth_enabled: 是否启用用户名密码认证
+            username: 认证用户名
+            password: 认证密码
+        """
         self.local_address = local_address
         self.local_port = local_port
         self.ssh_transport = ssh_transport
+        self.auth_enabled = auth_enabled
+        self.username = username
+        self.password = password
         self.server_socket = None
         self.stop_event = threading.Event()
         self.client_threads = []
@@ -315,29 +337,94 @@ class SOCKS5Server:
                 pass
     
     def _socks5_handshake(self, client_socket: socket.socket) -> bool:
-        """SOCKS5握手"""
+        """SOCKS5握手，支持可选的用户名密码认证"""
         try:
             # 接收客户端的方法选择请求
             data = client_socket.recv(262)
             if len(data) < 3:
                 return False
-            
+
             version, nmethods = data[0], data[1]
             if version != 5:
                 return False
-            
-            # 检查是否支持无认证方法(0x00)
-            methods = data[2:2+nmethods]
-            if 0 not in methods:
-                # 不支持的方法
-                client_socket.send(b'\x05\xff')
-                return False
-            
-            # 发送无认证方法响应
-            client_socket.send(b'\x05\x00')
+
+            # 检查是否支持所需的方法
+            methods = data[2:2 + nmethods]
+
+            if self.auth_enabled:
+                # 需要认证：必须支持用户名密码认证 (0x02)
+                if 2 not in methods:
+                    # 客户端不支持用户名密码认证
+                    client_socket.send(b'\x05\xff')
+                    return False
+                # 发送用户名密码认证方法响应
+                client_socket.send(b'\x05\x02')
+
+                # 执行认证流程
+                if not self._socks5_authenticate(client_socket):
+                    return False
+            else:
+                # 无需认证：只接受无认证方法 (0x00)
+                if 0 not in methods:
+                    client_socket.send(b'\x05\xff')
+                    return False
+                # 发送无认证方法响应
+                client_socket.send(b'\x05\x00')
+
             return True
-            
+
         except Exception:
+            return False
+
+    def _socks5_authenticate(self, client_socket: socket.socket) -> bool:
+        """
+        处理 SOCKS5 用户名密码认证 (RFC 1929)
+
+        接收: VER(1) + USERNAME_LEN(1) + USERNAME + PASS_LEN(1) + PASSWORD
+        返回: VER(1) + STATUS(1)  (0x00=成功, 0x01=失败)
+        """
+        try:
+            # 接收认证请求
+            # 最小长度: VER(1) + USERNAME_LEN(1) + PASS_LEN(1) = 3
+            data = client_socket.recv(262)
+            if len(data) < 3:
+                return False
+
+            ver = data[0]
+            if ver != 1:
+                # 不支持的认证版本
+                client_socket.send(b'\x01\x01')
+                return False
+
+            username_len = data[1]
+            if len(data) < 2 + username_len + 1:
+                return False
+
+            username = data[2:2 + username_len].decode('utf-8', errors='replace')
+
+            password_len = data[2 + username_len]
+            if len(data) < 2 + username_len + 1 + password_len:
+                return False
+
+            password = data[2 + username_len + 1:2 + username_len + 1 + password_len].decode(
+                'utf-8', errors='replace'
+            )
+
+            # 验证凭证
+            if username == self.username and password == self.password:
+                # 认证成功
+                client_socket.send(b'\x01\x00')
+                return True
+            else:
+                # 认证失败
+                client_socket.send(b'\x01\x01')
+                return False
+
+        except Exception:
+            try:
+                client_socket.send(b'\x01\x01')
+            except Exception:
+                pass
             return False
     
     def _socks5_request(self, client_socket: socket.socket) -> bool:
@@ -1008,7 +1095,10 @@ class SSHTunnel:
                 self.socks5_server = SOCKS5Server(
                     self.config.socks5_bind_address,
                     self.config.local_port,
-                    self.transport
+                    self.transport,
+                    auth_enabled=self.config.http_auth_enabled,
+                    username=self.config.http_username,
+                    password=self.config.http_password
                 )
                 self.socks5_server.start()
             elif self.config.tunnel_type == "http":

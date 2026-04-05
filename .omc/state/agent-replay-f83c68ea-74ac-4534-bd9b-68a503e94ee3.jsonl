@@ -4,3 +4,5 @@
 {"t":0,"agent":"aae2f44","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":134835}
 {"t":0,"agent":"a17c68b","agent_type":"executor","event":"agent_start","parent_mode":"none"}
 {"t":0,"agent":"a17c68b","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":111991}
+{"t":0,"agent":"ad5ac5e","agent_type":"executor","event":"agent_start","parent_mode":"none"}
+{"t":0,"agent":"ad5ac5e","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":104863}

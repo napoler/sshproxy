@@ -87,15 +87,15 @@
   },
   "hotPaths": [
     {
-      "path": "task_plan.md",
-      "accessCount": 15,
-      "lastAccessed": 1775425370379,
+      "path": "src/ssh_tunnel.py",
+      "accessCount": 22,
+      "lastAccessed": 1775425887456,
       "type": "file"
     },
     {
-      "path": "src/ssh_tunnel.py",
+      "path": "task_plan.md",
       "accessCount": 15,
-      "lastAccessed": 1775425726062,
+      "lastAccessed": 1775425370379,
       "type": "file"
     },
     {

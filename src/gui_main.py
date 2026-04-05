@@ -89,14 +89,79 @@ class TunnelEditDialog(QDialog):
         
         # 隧道类型选择
         self.tunnel_type_combo = QComboBox()
-        self.tunnel_type_combo.addItems(["本地端口转发", "SOCKS5代理"])
+        self.tunnel_type_combo.addItems(["本地端口转发", "SOCKS5代理", "HTTP代理"])
         self.tunnel_type_combo.currentTextChanged.connect(self.on_tunnel_type_changed)
-        self.tunnel_type_combo.setToolTip("选择隧道类型：本地端口转发或SOCKS5代理")
-        
+        self.tunnel_type_combo.setToolTip("选择隧道类型：本地端口转发、SOCKS5代理或HTTP代理")
+
         # SOCKS5绑定地址
         self.socks5_bind_edit = QLineEdit()
         self.socks5_bind_edit.setText("127.0.0.1")
         self.socks5_bind_edit.setToolTip("SOCKS5代理绑定地址，通常为127.0.0.1")
+
+        # HTTP代理设置组
+        self.http_group = QGroupBox("HTTP代理设置")
+        http_layout = QFormLayout()
+
+        self.http_proxy_port_spin = QSpinBox()
+        self.http_proxy_port_spin.setRange(1, 65535)
+        self.http_proxy_port_spin.setValue(8080)
+        self.http_proxy_port_spin.setToolTip("HTTP代理监听端口")
+
+        self.http_auth_check = QCheckBox("启用Basic认证")
+        self.http_auth_check.setToolTip("启用HTTP代理Basic认证")
+
+        self.http_username_edit = QLineEdit()
+        self.http_username_edit.setPlaceholderText("认证用户名")
+        self.http_username_edit.setEnabled(False)
+        self.http_username_edit.setToolTip("HTTP代理认证用户名")
+
+        self.http_password_edit = QLineEdit()
+        self.http_password_edit.setEchoMode(QLineEdit.Password)
+        self.http_password_edit.setPlaceholderText("认证密码")
+        self.http_password_edit.setEnabled(False)
+        self.http_password_edit.setToolTip("HTTP代理认证密码")
+
+        http_layout.addRow("HTTP代理端口:", self.http_proxy_port_spin)
+        http_layout.addRow("", self.http_auth_check)
+        http_layout.addRow("认证用户名:", self.http_username_edit)
+        http_layout.addRow("认证密码:", self.http_password_edit)
+        self.http_group.setLayout(http_layout)
+        self.http_group.hide()  # 默认隐藏
+
+        # SOCKS5认证设置组
+        self.socks5_auth_group = QGroupBox("SOCKS5认证设置")
+        socks5_auth_layout = QFormLayout()
+
+        self.socks5_auth_check = QCheckBox("启用用户名密码认证")
+        self.socks5_auth_check.setToolTip("启用SOCKS5用户名密码认证(RFC 1929)")
+
+        self.socks5_username_edit = QLineEdit()
+        self.socks5_username_edit.setPlaceholderText("认证用户名")
+        self.socks5_username_edit.setEnabled(False)
+        self.socks5_username_edit.setToolTip("SOCKS5认证用户名")
+
+        self.socks5_password_edit = QLineEdit()
+        self.socks5_password_edit.setEchoMode(QLineEdit.Password)
+        self.socks5_password_edit.setPlaceholderText("认证密码")
+        self.socks5_password_edit.setEnabled(False)
+        self.socks5_password_edit.setToolTip("SOCKS5认证密码")
+
+        socks5_auth_layout.addRow("", self.socks5_auth_check)
+        socks5_auth_layout.addRow("认证用户名:", self.socks5_username_edit)
+        socks5_auth_layout.addRow("认证密码:", self.socks5_password_edit)
+        self.socks5_auth_group.setLayout(socks5_auth_layout)
+
+        # 连接池设置组
+        self.pool_group = QGroupBox("连接池设置")
+        pool_layout = QFormLayout()
+
+        self.max_connections_spin = QSpinBox()
+        self.max_connections_spin.setRange(1, 20)
+        self.max_connections_spin.setValue(5)
+        self.max_connections_spin.setToolTip("最大并发连接数，提高性能")
+
+        pool_layout.addRow("最大连接数:", self.max_connections_spin)
+        self.pool_group.setLayout(pool_layout)
         
         # 远程主机和端口组
         self.remote_group = QGroupBox("远程目标设置")
@@ -118,7 +183,10 @@ class TunnelEditDialog(QDialog):
         form_layout.addRow("本地端口 *:", self.local_port_spin)
         form_layout.addRow("SOCKS5绑定地址:", self.socks5_bind_edit)
         form_layout.addRow(self.remote_group)
-        
+        form_layout.addRow(self.http_group)
+        form_layout.addRow(self.socks5_auth_group)
+        form_layout.addRow(self.pool_group)
+
         basic_layout.addLayout(form_layout)
         basic_tab.setLayout(basic_layout)
         
@@ -297,36 +365,66 @@ class TunnelEditDialog(QDialog):
     def on_tunnel_type_changed(self):
         """隧道类型变更处理"""
         tunnel_type = self.tunnel_type_combo.currentText()
-        
-        if tunnel_type == "SOCKS5代理":
-            # SOCKS5代理模式：隐藏远程目标设置
-            self.remote_group.hide()
+
+        # 隐藏所有可选组
+        self.remote_group.hide()
+        self.socks5_bind_edit.hide()
+        self.http_group.hide()
+        self.socks5_auth_group.hide()
+        self.pool_group.hide()
+
+        if tunnel_type == "本地端口转发":
+            # 本地端口转发模式：显示远程目标设置
+            self.remote_group.show()
+            # 更新工具提示
+            self.local_port_spin.setToolTip("本地监听的端口号，用于访问远程服务")
+
+        elif tunnel_type == "SOCKS5代理":
+            # SOCKS5代理模式
             self.socks5_bind_edit.show()
-            
+            self.socks5_auth_group.show()
+            self.pool_group.show()
             # 更新工具提示
             self.local_port_spin.setToolTip("SOCKS5代理监听端口")
             self.socks5_bind_edit.setToolTip("SOCKS5代理绑定地址")
-        else:
-            # 本地端口转发模式：显示远程目标设置
-            self.remote_group.show()
-            self.socks5_bind_edit.hide()
-            
+
+        elif tunnel_type == "HTTP代理":
+            # HTTP代理模式
+            self.http_group.show()
+            self.pool_group.show()
             # 更新工具提示
-            self.local_port_spin.setToolTip("本地监听的端口号，用于访问远程服务")
+            self.local_port_spin.setToolTip("HTTP代理监听端口")
     
     def setup_validation(self):
         """设置输入验证"""
         # 实时验证隧道名称
         self.name_edit.textChanged.connect(self.validate_name)
-        
+
         # 实时验证主机地址
         self.ssh_host_edit.textChanged.connect(self.validate_host)
-        
+
         # 端口变更时检查
         self.local_port_spin.valueChanged.connect(self.on_port_changed)
-        
+
+        # HTTP认证复选框
+        self.http_auth_check.stateChanged.connect(self.on_http_auth_changed)
+        # SOCKS5认证复选框
+        self.socks5_auth_check.stateChanged.connect(self.on_socks5_auth_changed)
+
         # 初始化隧道类型
         self.on_tunnel_type_changed()
+
+    def on_http_auth_changed(self, state):
+        """HTTP认证复选框状态变更"""
+        enabled = state == Qt.Checked
+        self.http_username_edit.setEnabled(enabled)
+        self.http_password_edit.setEnabled(enabled)
+
+    def on_socks5_auth_changed(self, state):
+        """SOCKS5认证复选框状态变更"""
+        enabled = state == Qt.Checked
+        self.socks5_username_edit.setEnabled(enabled)
+        self.socks5_password_edit.setEnabled(enabled)
     
     def validate_name(self):
         """验证隧道名称"""
@@ -396,13 +494,41 @@ class TunnelEditDialog(QDialog):
             if hasattr(self.tunnel_config, 'tunnel_type'):
                 if self.tunnel_config.tunnel_type == "socks5":
                     self.tunnel_type_combo.setCurrentText("SOCKS5代理")
+                elif self.tunnel_config.tunnel_type == "http":
+                    self.tunnel_type_combo.setCurrentText("HTTP代理")
                 else:
                     self.tunnel_type_combo.setCurrentText("本地端口转发")
-            
+
             # 加载SOCKS5绑定地址
             if hasattr(self.tunnel_config, 'socks5_bind_address'):
                 self.socks5_bind_edit.setText(self.tunnel_config.socks5_bind_address)
-            
+
+            # 加载HTTP代理端口
+            if hasattr(self.tunnel_config, 'http_proxy_port'):
+                self.http_proxy_port_spin.setValue(self.tunnel_config.http_proxy_port)
+
+            # 加载HTTP代理认证
+            if hasattr(self.tunnel_config, 'http_auth_enabled'):
+                self.http_auth_check.setChecked(self.tunnel_config.http_auth_enabled)
+                self.on_http_auth_changed(Qt.Checked if self.tunnel_config.http_auth_enabled else Qt.Unchecked)
+                if hasattr(self.tunnel_config, 'http_username'):
+                    self.http_username_edit.setText(self.tunnel_config.http_username)
+                if hasattr(self.tunnel_config, 'http_password'):
+                    self.http_password_edit.setText(self.tunnel_config.http_password)
+
+            # 加载SOCKS5认证
+            if hasattr(self.tunnel_config, 'socks5_auth_enabled'):
+                self.socks5_auth_check.setChecked(self.tunnel_config.socks5_auth_enabled)
+                self.on_socks5_auth_changed(Qt.Checked if self.tunnel_config.socks5_auth_enabled else Qt.Unchecked)
+                if hasattr(self.tunnel_config, 'socks5_username'):
+                    self.socks5_username_edit.setText(self.tunnel_config.socks5_username)
+                if hasattr(self.tunnel_config, 'socks5_password'):
+                    self.socks5_password_edit.setText(self.tunnel_config.socks5_password)
+
+            # 加载连接池大小
+            if hasattr(self.tunnel_config, 'max_connections'):
+                self.max_connections_spin.setValue(self.tunnel_config.max_connections)
+
             # 更新界面显示
             self.on_tunnel_type_changed()
     
@@ -410,29 +536,48 @@ class TunnelEditDialog(QDialog):
         """获取隧道配置"""
         # 获取隧道类型
         tunnel_type = self.tunnel_type_combo.currentText()
-        tunnel_type_value = "socks5" if tunnel_type == "SOCKS5代理" else "local"
-        
+        if tunnel_type == "SOCKS5代理":
+            tunnel_type_value = "socks5"
+        elif tunnel_type == "HTTP代理":
+            tunnel_type_value = "http"
+        else:
+            tunnel_type_value = "local"
+
         # 验证输入
         name = self.name_edit.text().strip()
         if not name:
             raise ValueError("隧道名称不能为空")
-        
+
         ssh_host = self.ssh_host_edit.text().strip()
         if not ssh_host:
             raise ValueError("SSH主机地址不能为空")
-        
+
         username = self.username_edit.text().strip()
         if not username:
             raise ValueError("SSH用户名不能为空")
-        
+
         local_port = self.local_port_spin.value()
         if local_port <= 0 or local_port > 65535:
             raise ValueError("本地端口必须在1-65535范围内")
-        
+
         remote_port = self.remote_port_spin.value()
         if remote_port <= 0 or remote_port > 65535:
             raise ValueError("远程端口必须在1-65535范围内")
-        
+
+        # HTTP代理设置
+        http_proxy_port = self.http_proxy_port_spin.value() if tunnel_type == "HTTP代理" else 8080
+        http_auth_enabled = self.http_auth_check.isChecked() if tunnel_type == "HTTP代理" else False
+        http_username = self.http_username_edit.text().strip() if tunnel_type == "HTTP代理" else ""
+        http_password = self.http_password_edit.text() if tunnel_type == "HTTP代理" else ""
+
+        # SOCKS5认证设置
+        socks5_auth_enabled = self.socks5_auth_check.isChecked() if tunnel_type == "SOCKS5代理" else False
+        socks5_username = self.socks5_username_edit.text().strip() if tunnel_type == "SOCKS5代理" else ""
+        socks5_password = self.socks5_password_edit.text() if tunnel_type == "SOCKS5代理" else ""
+
+        # 连接池设置
+        max_connections = self.max_connections_spin.value()
+
         # 创建配置对象
         config = TunnelConfig(
             name=name,
@@ -446,13 +591,21 @@ class TunnelEditDialog(QDialog):
             remote_host=self.remote_host_edit.text().strip() or "127.0.0.1",
             remote_port=remote_port,
             tunnel_type=tunnel_type_value,
-            socks5_bind_address=self.socks5_bind_edit.text().strip() or "127.0.0.1"
+            socks5_bind_address=self.socks5_bind_edit.text().strip() or "127.0.0.1",
+            socks5_auth_enabled=socks5_auth_enabled,
+            socks5_username=socks5_username,
+            socks5_password=socks5_password,
+            http_proxy_port=http_proxy_port,
+            http_auth_enabled=http_auth_enabled,
+            http_username=http_username,
+            http_password=http_password,
+            max_connections=max_connections
         )
-        
+
         # 验证密码或密钥文件
         if not config.get_password() and not config.ssh_key_file:
             raise ValueError("必须提供SSH密码或密钥文件")
-        
+
         return config
 
 

@@ -88,21 +88,33 @@
   "hotPaths": [
     {
       "path": "src/ssh_tunnel.py",
-      "accessCount": 34,
-      "lastAccessed": 1775426056146,
+      "accessCount": 37,
+      "lastAccessed": 1775426437195,
+      "type": "file"
+    },
+    {
+      "path": "src/gui_main.py",
+      "accessCount": 27,
+      "lastAccessed": 1775426487830,
       "type": "file"
     },
     {
       "path": "task_plan.md",
-      "accessCount": 15,
-      "lastAccessed": 1775425370379,
+      "accessCount": 16,
+      "lastAccessed": 1775426184188,
       "type": "file"
     },
     {
       "path": "",
-      "accessCount": 3,
-      "lastAccessed": 1775425137937,
+      "accessCount": 5,
+      "lastAccessed": 1775426194807,
       "type": "directory"
+    },
+    {
+      "path": "progress.md",
+      "accessCount": 4,
+      "lastAccessed": 1775426183990,
+      "type": "file"
     },
     {
       "path": "findings.md",
@@ -111,10 +123,28 @@
       "type": "file"
     },
     {
-      "path": "progress.md",
-      "accessCount": 3,
-      "lastAccessed": 1775425318387,
+      "path": "requirements.txt",
+      "accessCount": 2,
+      "lastAccessed": 1775426155339,
       "type": "file"
+    },
+    {
+      "path": "docs/IMPLEMENTATION_PLAN.md",
+      "accessCount": 2,
+      "lastAccessed": 1775426155584,
+      "type": "file"
+    },
+    {
+      "path": "Dockerfile",
+      "accessCount": 2,
+      "lastAccessed": 1775426155755,
+      "type": "file"
+    },
+    {
+      "path": "src",
+      "accessCount": 2,
+      "lastAccessed": 1775426385558,
+      "type": "directory"
     },
     {
       "path": "docs/PROJECT_OVERVIEW.md",
@@ -147,9 +177,15 @@
       "type": "file"
     },
     {
-      "path": "docs/IMPLEMENTATION_PLAN.md",
+      "path": "docker-compose.yml",
       "accessCount": 1,
-      "lastAccessed": 1775425436977,
+      "lastAccessed": 1775426166783,
+      "type": "file"
+    },
+    {
+      "path": "main.py",
+      "accessCount": 1,
+      "lastAccessed": 1775426194443,
       "type": "file"
     }
   ],

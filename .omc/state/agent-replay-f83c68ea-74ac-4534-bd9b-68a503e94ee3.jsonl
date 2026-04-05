@@ -8,3 +8,5 @@
 {"t":0,"agent":"ad5ac5e","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":104863}
 {"t":0,"agent":"a6abd76","agent_type":"executor","event":"agent_start","parent_mode":"none"}
 {"t":0,"agent":"a6abd76","agent_type":"executor","event":"agent_stop","success":true,"duration_ms":124979}
+{"t":0,"agent":"a198ffb","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a836644","agent_type":"unknown","event":"agent_stop","success":true}

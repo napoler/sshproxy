@@ -1,0 +1,53 @@
+# SSHProxy Docker Compose Configuration
+# 用于容器化部署 SSH 代理服务
+
+services:
+  sshproxy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sshproxy
+    ports:
+      # SOCKS5 代理端口
+      - "1080:1080"
+      # HTTP CONNECT 代理端口
+      - "8080:8080"
+      # GUI 端口 (可选,仅在非 headless 模式下使用)
+      - "8081:8081"
+    volumes:
+      # 配置文件挂载
+      - ./config:/app/config:ro
+      # SSH 密钥挂载 (只读)
+      - ~/.ssh:/root/.ssh:ro
+      # 持久化数据
+      - sshproxy_data:/app/data
+    environment:
+      # 无头模式 (Docker 环境默认)
+      - QT_QPA_PLATFORM=offscreen
+      # 代理端口配置
+      - SOCKS5_PORT=1080
+      - HTTP_PROXY_PORT=8080
+      # 自动启动隧道
+      - AUTO_START=true
+      # 日志级别
+      - LOG_LEVEL=INFO
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import socket; s=socket.socket(); s.connect(('127.0.0.1', 1080)); s.close()"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    networks:
+      - sshproxy_net
+
+networks:
+  sshproxy_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+
+volumes:
+  sshproxy_data:
+    driver: local

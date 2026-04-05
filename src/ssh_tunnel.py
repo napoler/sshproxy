@@ -46,6 +46,9 @@ class TunnelConfig:
     remote_port: int = 0
     tunnel_type: str = "local"  # "local", "remote", "socks5", "http"
     socks5_bind_address: str = "127.0.0.1"  # SOCKS5绑定地址
+    socks5_auth_enabled: bool = False  # SOCKS5是否启用认证
+    socks5_username: str = ""  # SOCKS5用户名
+    socks5_password: str = ""  # SOCKS5密码
     http_proxy_port: int = 8080  # HTTP代理端口
     http_auth_enabled: bool = False  # HTTP代理是否启用Basic认证
     http_username: str = ""  # HTTP代理用户名

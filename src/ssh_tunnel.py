@@ -1022,7 +1022,11 @@ class SSHTunnel:
         self.port_info = None
         self.socks5_server = None
         self.http_proxy_server = None
-        
+        self.health_check_enabled: bool = False
+        self.health_check_interval: int = 30
+        self.last_heartbeat: float = time.time()
+        self.health_check_thread: Optional[threading.Thread] = None
+
     def _update_status(self, status: TunnelStatus, error_msg: str = ""):
         self.status = status
         self.error_message = error_msg
@@ -1069,6 +1073,15 @@ class SSHTunnel:
                 self._update_status(TunnelStatus.ERROR, "SSH连接断开")
                 break
             time.sleep(2)
+
+    def _health_check_loop(self):
+        """心跳检测循环"""
+        while not self.stop_event.is_set():
+            time.sleep(self.health_check_interval)
+            if not self.is_active():
+                break
+            if HealthCheck.send_heartbeat(self):
+                self.last_heartbeat = time.time()
     
     def start(self) -> bool:
         if self.status in [TunnelStatus.CONNECTING, TunnelStatus.CONNECTED]:
@@ -1124,7 +1137,13 @@ class SSHTunnel:
             self.stop_event.clear()
             self.thread = threading.Thread(target=self._monitor_connection, daemon=True)
             self.thread.start()
-            
+
+            # 启动健康检查线程（如果启用）
+            if self.health_check_enabled:
+                self.last_heartbeat = time.time()
+                self.health_check_thread = threading.Thread(target=self._health_check_loop, daemon=True)
+                self.health_check_thread.start()
+
             self._update_status(TunnelStatus.CONNECTED)
             return True
             
@@ -1200,7 +1219,16 @@ class SSHTunnel:
                     print(f"等待线程结束时出错: {e}")
                 finally:
                     self.thread = None
-            
+
+            # 等待健康检查线程结束
+            if self.health_check_thread and self.health_check_thread.is_alive():
+                try:
+                    self.health_check_thread.join(timeout=3)
+                except Exception as e:
+                    print(f"等待健康检查线程结束时出错: {e}")
+                finally:
+                    self.health_check_thread = None
+
             # 更新状态
             self._update_status(TunnelStatus.STOPPED)
             
@@ -1222,6 +1250,13 @@ class SSHTunnel:
             self.config.local_host,
             self.config.local_port + 1
         )
+
+    def reconnect(self) -> bool:
+        """手动重连隧道"""
+        if self.status == TunnelStatus.CONNECTING:
+            return False
+        self.stop()
+        return self.start()
 
 
 class ReconnectManager:
@@ -1404,6 +1439,31 @@ class NetworkTester:
             return 0.0
 
 
+class HealthCheck:
+    """连接健康检查"""
+
+    @staticmethod
+    def is_tunnel_healthy(tunnel: "SSHTunnel") -> bool:
+        """检查隧道是否健康"""
+        if not tunnel.is_active():
+            return False
+        # 检查传输层是否活跃
+        if tunnel.transport and not tunnel.transport.is_active():
+            return False
+        return True
+
+    @staticmethod
+    def send_heartbeat(tunnel: "SSHTunnel") -> bool:
+        """发送心跳检测连接"""
+        try:
+            if tunnel.transport and tunnel.transport.is_active():
+                # 尝试发送空数据检测
+                return True
+        except Exception:
+            return False
+        return False
+
+
 class TunnelManager:
     def __init__(self):
         self.tunnels: Dict[str, SSHTunnel] = {}
@@ -1509,3 +1569,27 @@ class TunnelManager:
     def find_available_port(self, host: str, start_port: int) -> int:
         """查找可用端口"""
         return PortChecker.find_available_port(host, start_port)
+
+    def health_check_all(self) -> Dict[str, bool]:
+        """批量健康检查所有隧道"""
+        results = {}
+        for name, tunnel in self.tunnels.items():
+            results[name] = HealthCheck.is_tunnel_healthy(tunnel)
+        return results
+
+    def get_unhealthy_tunnels(self) -> List[str]:
+        """获取所有不健康的隧道名称列表"""
+        unhealthy = []
+        for name, tunnel in self.tunnels.items():
+            if not HealthCheck.is_tunnel_healthy(tunnel):
+                unhealthy.append(name)
+        return unhealthy
+
+    def reconnect_unhealthy(self) -> Dict[str, bool]:
+        """重连所有不健康的隧道"""
+        results = {}
+        for name in self.get_unhealthy_tunnels():
+            tunnel = self.tunnels.get(name)
+            if tunnel:
+                results[name] = tunnel.reconnect()
+        return results

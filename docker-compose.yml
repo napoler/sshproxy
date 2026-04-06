@@ -8,12 +8,13 @@ services:
       dockerfile: Dockerfile
     container_name: sshproxy
     ports:
+      # host 模式下端口直接映射到主机 (不再有 Docker NAT 转发问题)
       # SOCKS5 代理端口
-      - "2081:1080"
+      - "1080:1080"
       # HTTP CONNECT 代理端口
-      - "20080:8080"
-      # GUI 端口 (可选,仅在非 headless 模式下使用)
-      - "20081:8081"
+      - "8080:8080"
+      # GUI 端口 (可选)
+      - "8081:8081"
     volumes:
       # 配置文件挂载（可读写，容器内生成的配置会持久化到宿主机）
       - ./config:/app/config
@@ -35,17 +36,8 @@ services:
       # 日志级别
       - LOG_LEVEL=DEBUG
     restart: unless-stopped
-    # healthcheck disabled - app runs tunnels, not a long-running HTTP service
-    # healthcheck: none
-    networks:
-      - sshproxy_net
-
-networks:
-  sshproxy_net:
-    driver: bridge
-    ipam:
-      config:
-        - subnet: 172.28.0.0/16
+    # 使用 host 网络模式直接暴露端口，绕过 Docker NAT 问题
+    network_mode: host
 
 volumes:
   sshproxy_data:

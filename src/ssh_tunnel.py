@@ -45,7 +45,7 @@ class TunnelConfig:
     remote_host: str = "127.0.0.1"
     remote_port: int = 0
     tunnel_type: str = "local"  # "local", "remote", "socks5", "http"
-    socks5_bind_address: str = "127.0.0.1"  # SOCKS5绑定地址
+    socks5_bind_address: str = "0.0.0.0"  # SOCKS5绑定地址（0.0.0.0支持局域网访问）
     socks5_auth_enabled: bool = False  # SOCKS5是否启用认证
     socks5_username: str = ""  # SOCKS5用户名
     socks5_password: str = ""  # SOCKS5密码

@@ -42,9 +42,9 @@ Phase 3: Implementation
 - [x] 实现 HTTP CONNECT 代理功能
 - [x] 实现自动重连机制
 - [x] 实现 Docker 部署配置
-- [ ] 实现多重连接池
-- [ ] 优化稳定性
-- [ ] 升级 GUI
+- [x] 优化稳定性 (socket timeout + 异常处理)
+- [x] 升级 GUI (添加自动重连设置控件)
+- [ ] 实现多重连接池 (ConnectionPool已实现，待集成)
 - **Status:** in_progress
 
 ### Phase 4: Testing & Verification

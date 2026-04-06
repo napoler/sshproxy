@@ -1962,7 +1962,7 @@ nc -zv {local_ip} {config.local_port}</pre>
             result_text.clear()
             result_text.append(text)
         except Exception as e:
-            print(f"更新UI失败: {e}")
+            logger.error(f"更新UI失败: {e}")
     
     def test_socks5_proxy(self, host: str, port: int) -> bool:
         """测试SOCKS5代理功能"""

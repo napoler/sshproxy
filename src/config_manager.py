@@ -1,7 +1,10 @@
 import json
+import logging
 import os
 from typing import Dict, List, Optional, Any, TYPE_CHECKING
 from .ssh_tunnel import TunnelConfig, TunnelManager
+
+logger = logging.getLogger('sshproxy.config')
 
 
 class ConfigManager:
@@ -32,7 +35,7 @@ class ConfigManager:
                 os.makedirs(user_config_dir, exist_ok=True)
                 self.config_file = os.path.join(user_config_dir, "tunnels.json")
                 self.config_dir = user_config_dir
-                print(f"警告: 无法创建系统配置目录，使用用户目录: {user_config_dir}")
+                logger.warning(f"无法创建系统配置目录，使用用户目录: {user_config_dir}")
     
     def load_config(self) -> Dict[str, Any]:
         """加载配置文件"""
@@ -43,7 +46,7 @@ class ConfigManager:
             else:
                 return self.get_default_config()
         except Exception as e:
-            print(f"加载配置失败: {e}")
+            logger.error(f"加载配置失败: {e}")
             return self.get_default_config()
     
     def get_default_config(self) -> Dict[str, Any]:
@@ -67,7 +70,7 @@ class ConfigManager:
                 json.dump(config, f, ensure_ascii=False, indent=2)
             return True
         except Exception as e:
-            print(f"保存配置失败: {e}")
+            logger.error(f"保存配置失败: {e}")
             return False
     
     def get_settings(self) -> Dict[str, Any]:
@@ -95,7 +98,7 @@ class ConfigManager:
                 tunnel_config = TunnelConfig(**tunnel_data)
                 tunnels.append(tunnel_config)
             except Exception as e:
-                print(f"加载隧道配置失败: {tunnel_data.get('name', '未知')}, 错误: {e}")
+                logger.error(f"加载隧道配置失败: {tunnel_data.get('name', '未知')}, 错误: {e}")
         
         return tunnels
     
@@ -170,7 +173,7 @@ class ConfigManager:
             
             return True
         except Exception as e:
-            print(f"导出配置失败: {e}")
+            logger.error(f"导出配置失败: {e}")
             return False
     
     def import_config(self, import_file: str) -> List[TunnelConfig]:
@@ -185,11 +188,11 @@ class ConfigManager:
                     tunnel_config = TunnelConfig(**tunnel_data)
                     tunnels.append(tunnel_config)
                 except Exception as e:
-                    print(f"导入隧道配置失败: {tunnel_data.get('name', '未知')}, 错误: {e}")
+                    logger.error(f"导入隧道配置失败: {tunnel_data.get('name', '未知')}, 错误: {e}")
             
             return tunnels
         except Exception as e:
-            print(f"导入配置失败: {e}")
+            logger.error(f"导入配置失败: {e}")
             return []
 
 

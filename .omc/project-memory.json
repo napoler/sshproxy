@@ -129,6 +129,12 @@
       "type": "directory"
     },
     {
+      "path": "src",
+      "accessCount": 7,
+      "lastAccessed": 1775509063913,
+      "type": "directory"
+    },
+    {
       "path": "README.md",
       "accessCount": 6,
       "lastAccessed": 1775426769001,
@@ -141,10 +147,10 @@
       "type": "file"
     },
     {
-      "path": "src",
-      "accessCount": 6,
-      "lastAccessed": 1775476279901,
-      "type": "directory"
+      "path": "src/config_manager.py",
+      "accessCount": 5,
+      "lastAccessed": 1775509196330,
+      "type": "file"
     },
     {
       "path": "findings.md",
@@ -156,6 +162,12 @@
       "path": "docs/IMPLEMENTATION_PLAN.md",
       "accessCount": 3,
       "lastAccessed": 1775475772226,
+      "type": "file"
+    },
+    {
+      "path": "src/qt_environment.py",
+      "accessCount": 3,
+      "lastAccessed": 1775509298091,
       "type": "file"
     },
     {
@@ -189,9 +201,9 @@
       "type": "file"
     },
     {
-      "path": "src/config_manager.py",
+      "path": "src/logger.py",
       "accessCount": 1,
-      "lastAccessed": 1775474946433,
+      "lastAccessed": 1775509236726,
       "type": "file"
     }
   ],

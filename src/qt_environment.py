@@ -9,6 +9,9 @@ Qt环境设置模块
 import os
 import sys
 import platform
+import logging
+
+logger = logging.getLogger('sshproxy.qt')
 
 
 def setup_qt_environment():
@@ -90,7 +93,7 @@ def setup_qt_environment():
     except ImportError:
         pass
     except Exception as e:
-        print(f"设置Qt环境时出现警告: {e}")
+        logger.warning(f"设置Qt环境时出现警告: {e}")
     
     return qt_env_vars
 
@@ -136,7 +139,7 @@ def setup_environment():
     
     # 设置Qt环境变量
     env_vars = setup_qt_environment()
-    print(f"[SUCCESS] 设置了 {len(env_vars)} 个环境变量")
+    logger.info(f"设置了 {len(env_vars)} 个环境变量")
     
     # 返回警告过滤器
     return suppress_qt_warnings()

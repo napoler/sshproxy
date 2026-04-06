@@ -246,9 +246,11 @@ class SOCKS5Server:
         try:
             self.server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             self.server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            # 设置接收超时，防止stop_event设置后仍阻塞
+            self.server_socket.settimeout(1.0)
             self.server_socket.bind((self.local_address, self.local_port))
             self.server_socket.listen(5)
-            
+
             print(f"SOCKS5服务器启动成功，监听 {self.local_address}:{self.local_port}")
             
             # 启动服务器线程
@@ -286,27 +288,35 @@ class SOCKS5Server:
         print(f"SOCKS5服务器主循环开始，停止事件: {self.stop_event.is_set()}")
         while not self.stop_event.is_set():
             try:
-                # 使用select来避免阻塞
+                # 使用select来避免阻塞,设置超时以便检测stop_event
                 readable, _, _ = select.select([self.server_socket], [], [], 1.0)
                 if readable:
-                    client_socket, client_address = self.server_socket.accept()
-                    print(f"SOCKS5客户端连接: {client_address}")
-                    
-                    # 为每个客户端创建新线程
-                    client_thread = threading.Thread(
-                        target=self._handle_client,
-                        args=(client_socket, client_address),
-                        daemon=True
-                    )
-                    client_thread.start()
-                    
-                    # 线程安全地添加到线程列表
-                    with self.threads_lock:
-                        self.client_threads.append(client_thread)
-                    
+                    try:
+                        client_socket, client_address = self.server_socket.accept()
+                        print(f"SOCKS5客户端连接: {client_address}")
+
+                        # 为每个客户端创建新线程
+                        client_thread = threading.Thread(
+                            target=self._handle_client,
+                            args=(client_socket, client_address),
+                            daemon=True
+                        )
+                        client_thread.start()
+
+                        # 线程安全地添加到线程列表
+                        with self.threads_lock:
+                            self.client_threads.append(client_thread)
+                    except OSError as e:
+                        # socket已关闭或超时，继续循环检查stop_event
+                        if not self.stop_event.is_set():
+                            print(f"SOCKS5 accept错误: {e}")
+
             except Exception as e:
+                # 忽略超时等非致命错误，继续循环
                 if not self.stop_event.is_set():
-                    print(f"SOCKS5服务器错误: {e}")
+                    # 只在非停止状态打印错误
+                    if "timeout" not in str(e).lower():
+                        print(f"SOCKS5服务器错误: {e}")
         print("SOCKS5服务器主循环结束")
     
     def _handle_client(self, client_socket: socket.socket, client_address: Tuple[str, int]):
@@ -601,6 +611,8 @@ class HTTPProxyServer:
         try:
             self.server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
             self.server_socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            # 设置接收超时，防止stop_event设置后仍阻塞
+            self.server_socket.settimeout(1.0)
             self.server_socket.bind((self.local_address, self.local_port))
             self.server_socket.listen(5)
 
@@ -644,27 +656,34 @@ class HTTPProxyServer:
         print(f"HTTP代理服务器主循环开始")
         while not self.stop_event.is_set():
             try:
-                # 使用 select 来避免阻塞
+                # 使用 select 来避免阻塞,设置超时以便检测stop_event
                 readable, _, _ = select.select([self.server_socket], [], [], 1.0)
                 if readable:
-                    client_socket, client_address = self.server_socket.accept()
-                    print(f"HTTP代理客户端连接: {client_address}")
+                    try:
+                        client_socket, client_address = self.server_socket.accept()
+                        print(f"HTTP代理客户端连接: {client_address}")
 
-                    # 为每个客户端创建新线程
-                    client_thread = threading.Thread(
-                        target=self._handle_client,
-                        args=(client_socket, client_address),
-                        daemon=True
-                    )
-                    client_thread.start()
+                        # 为每个客户端创建新线程
+                        client_thread = threading.Thread(
+                            target=self._handle_client,
+                            args=(client_socket, client_address),
+                            daemon=True
+                        )
+                        client_thread.start()
 
-                    # 线程安全地添加到线程列表
-                    with self.threads_lock:
-                        self.client_threads.append(client_thread)
+                        # 线程安全地添加到线程列表
+                        with self.threads_lock:
+                            self.client_threads.append(client_thread)
+                    except OSError as e:
+                        # socket已关闭或超时，继续循环检查stop_event
+                        if not self.stop_event.is_set():
+                            print(f"HTTP代理 accept错误: {e}")
 
             except Exception as e:
+                # 忽略超时等非致命错误，继续循环
                 if not self.stop_event.is_set():
-                    print(f"HTTP代理服务器错误: {e}")
+                    if "timeout" not in str(e).lower():
+                        print(f"HTTP代理服务器错误: {e}")
         print("HTTP代理服务器主循环结束")
 
     def _handle_client(self, client_socket: socket.socket, client_address: Tuple[str, int]):

@@ -270,7 +270,7 @@ class DefaultConfigGenerator:
         }
     ]
 
-    # 开发环境默认配置（使用本地端口）
+    # 开发环境默认配置（使用本地端口，支持局域网）
     DEV_DEFAULT_TUNNELS = [
         {
             "name": "开发环境-SOCKS5代理",
@@ -279,12 +279,12 @@ class DefaultConfigGenerator:
             "ssh_username": "user",
             "ssh_password": "",
             "ssh_key_file": "",
-            "local_host": "127.0.0.1",
+            "local_host": "0.0.0.0",  # 绑定0.0.0.0支持局域网
             "local_port": 1080,
             "remote_host": "127.0.0.1",
             "remote_port": 80,
             "tunnel_type": "socks5",
-            "socks5_bind_address": "127.0.0.1",
+            "socks5_bind_address": "0.0.0.0",  # 支持局域网访问
             "socks5_auth_enabled": False,
             "socks5_username": "",
             "socks5_password": "",
@@ -301,7 +301,7 @@ class DefaultConfigGenerator:
             "ssh_username": "user",
             "ssh_password": "",
             "ssh_key_file": "",
-            "local_host": "127.0.0.1",
+            "local_host": "0.0.0.0",  # 绑定0.0.0.0支持局域网
             "local_port": 8080,
             "remote_host": "127.0.0.1",
             "remote_port": 80,

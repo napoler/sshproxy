@@ -1,9 +1,9 @@
 import sys
 import os
-from PyQt5.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout, 
+from PyQt5.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
                             QHBoxLayout, QTableWidget, QTableWidgetItem, QPushButton,
                             QHeaderView, QDialog, QFormLayout, QLineEdit, QSpinBox,
-                            QComboBox, QTabWidget, QTextEdit, QLabel, QCheckBox,
+                            QDoubleSpinBox, QComboBox, QTabWidget, QTextEdit, QLabel, QCheckBox,
                             QFileDialog, QMessageBox, QMenuBar, QMenu, QAction,
                             QStatusBar, QGroupBox, QGridLayout, QSplitter,
                             QListWidget, QAbstractItemView)
@@ -162,7 +162,30 @@ class TunnelEditDialog(QDialog):
 
         pool_layout.addRow("最大连接数:", self.max_connections_spin)
         self.pool_group.setLayout(pool_layout)
-        
+
+        # 自动重连设置组
+        self.reconnect_group = QGroupBox("重连设置")
+        reconnect_layout = QFormLayout()
+
+        self.auto_reconnect_check = QCheckBox("启用自动重连")
+        self.auto_reconnect_check.setToolTip("连接断开后自动重连，指数退避策略(最多10次)")
+
+        self.reconnect_max_retries_spin = QSpinBox()
+        self.reconnect_max_retries_spin.setRange(1, 100)
+        self.reconnect_max_retries_spin.setValue(10)
+        self.reconnect_max_retries_spin.setToolTip("最大重连次数")
+
+        self.reconnect_base_delay_spin = QDoubleSpinBox()
+        self.reconnect_base_delay_spin.setRange(0.1, 60.0)
+        self.reconnect_base_delay_spin.setValue(1.0)
+        self.reconnect_base_delay_spin.setSingleStep(0.5)
+        self.reconnect_base_delay_spin.setToolTip("基础重连延迟(秒)")
+
+        reconnect_layout.addRow("", self.auto_reconnect_check)
+        reconnect_layout.addRow("最大重试次数:", self.reconnect_max_retries_spin)
+        reconnect_layout.addRow("基础延迟(秒):", self.reconnect_base_delay_spin)
+        self.reconnect_group.setLayout(reconnect_layout)
+
         # 远程主机和端口组
         self.remote_group = QGroupBox("远程目标设置")
         remote_layout = QFormLayout()
@@ -186,6 +209,7 @@ class TunnelEditDialog(QDialog):
         form_layout.addRow(self.http_group)
         form_layout.addRow(self.socks5_auth_group)
         form_layout.addRow(self.pool_group)
+        form_layout.addRow(self.reconnect_group)
 
         basic_layout.addLayout(form_layout)
         basic_tab.setLayout(basic_layout)
@@ -529,6 +553,14 @@ class TunnelEditDialog(QDialog):
             if hasattr(self.tunnel_config, 'max_connections'):
                 self.max_connections_spin.setValue(self.tunnel_config.max_connections)
 
+            # 加载自动重连设置
+            if hasattr(self.tunnel_config, 'auto_reconnect'):
+                self.auto_reconnect_check.setChecked(self.tunnel_config.auto_reconnect)
+            if hasattr(self.tunnel_config, 'reconnect_max_retries'):
+                self.reconnect_max_retries_spin.setValue(self.tunnel_config.reconnect_max_retries)
+            if hasattr(self.tunnel_config, 'reconnect_base_delay'):
+                self.reconnect_base_delay_spin.setValue(self.tunnel_config.reconnect_base_delay)
+
             # 更新界面显示
             self.on_tunnel_type_changed()
     
@@ -578,6 +610,11 @@ class TunnelEditDialog(QDialog):
         # 连接池设置
         max_connections = self.max_connections_spin.value()
 
+        # 自动重连设置
+        auto_reconnect = self.auto_reconnect_check.isChecked()
+        reconnect_max_retries = self.reconnect_max_retries_spin.value()
+        reconnect_base_delay = self.reconnect_base_delay_spin.value()
+
         # 创建配置对象
         config = TunnelConfig(
             name=name,
@@ -599,7 +636,10 @@ class TunnelEditDialog(QDialog):
             http_auth_enabled=http_auth_enabled,
             http_username=http_username,
             http_password=http_password,
-            max_connections=max_connections
+            max_connections=max_connections,
+            auto_reconnect=auto_reconnect,
+            reconnect_max_retries=reconnect_max_retries,
+            reconnect_base_delay=reconnect_base_delay
         )
 
         # 验证密码或密钥文件

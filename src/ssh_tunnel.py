@@ -54,7 +54,11 @@ class TunnelConfig:
     http_username: str = ""  # HTTP代理用户名
     http_password: str = ""  # HTTP代理密码
     max_connections: int = 5  # 最大连接数
-    
+    auto_reconnect: bool = False  # 是否自动重连
+    reconnect_max_retries: int = 10  # 最大重连次数
+    reconnect_base_delay: float = 1.0  # 基础重连延迟(秒)
+    reconnect_max_delay: float = 60.0  # 最大重连延迟(秒)
+
     def get_password(self) -> str:
         """安全地获取密码"""
         if not self.ssh_password:
@@ -1012,6 +1016,71 @@ class ConnectionPool:
             self.pool.clear()
 
 
+class ReconnectManager:
+    """自动重连管理器"""
+
+    def __init__(self, tunnel: 'SSHTunnel',
+                 max_retries: int = 10,
+                 base_delay: float = 1.0,
+                 max_delay: float = 60.0):
+        self.tunnel = tunnel
+        self.max_retries = max_retries
+        self.base_delay = base_delay
+        self.max_delay = max_delay
+        self.current_delay = base_delay
+        self.retry_count = 0
+        self.stop_event = threading.Event()
+        self.thread: Optional[threading.Thread] = None
+
+    def should_reconnect(self) -> bool:
+        """检查是否应该重连"""
+        return self.retry_count < self.max_retries
+
+    def wait_before_reconnect(self):
+        """指数退避等待"""
+        time.sleep(self.current_delay)
+        self.current_delay = min(self.current_delay * 2, self.max_delay)
+
+    def reset(self):
+        """重置重连状态"""
+        self.retry_count = 0
+        self.current_delay = self.base_delay
+
+    def start_auto_reconnect(self):
+        """启动自动重连循环"""
+        if self.thread and self.thread.is_alive():
+            return
+        self.stop_event.clear()
+        self.thread = threading.Thread(target=self._reconnect_loop, daemon=True)
+        self.thread.start()
+
+    def stop_auto_reconnect(self):
+        """停止自动重连"""
+        self.stop_event.set()
+        if self.thread:
+            self.thread.join(timeout=5)
+            self.thread = None
+
+    def _reconnect_loop(self):
+        """重连循环"""
+        while not self.stop_event.is_set() and self.should_reconnect():
+            self.wait_before_reconnect()
+
+            if self.stop_event.is_set():
+                break
+
+            if self.tunnel.is_active():
+                self.reset()
+                break
+
+            self.retry_count += 1
+
+            # 尝试重新连接
+            if self.tunnel.start():
+                self.reset()
+                break
+
+
 class SSHTunnel:
     def __init__(self, config: TunnelConfig, status_callback: Optional[Callable] = None):
         self.config = config
@@ -1029,6 +1098,7 @@ class SSHTunnel:
         self.health_check_interval: int = 30
         self.last_heartbeat: float = time.time()
         self.health_check_thread: Optional[threading.Thread] = None
+        self.reconnect_manager: Optional[ReconnectManager] = None
 
     def _update_status(self, status: TunnelStatus, error_msg: str = ""):
         self.status = status
@@ -1074,6 +1144,9 @@ class SSHTunnel:
         while not self.stop_event.is_set():
             if self.transport and not self.transport.is_active():
                 self._update_status(TunnelStatus.ERROR, "SSH连接断开")
+                # 如果启用了自动重连，启动重连管理器
+                if self.config.auto_reconnect and self.reconnect_manager:
+                    self.reconnect_manager.start_auto_reconnect()
                 break
             time.sleep(2)
 
@@ -1146,6 +1219,15 @@ class SSHTunnel:
                 self.last_heartbeat = time.time()
                 self.health_check_thread = threading.Thread(target=self._health_check_loop, daemon=True)
                 self.health_check_thread.start()
+
+            # 初始化自动重连管理器（如果启用）
+            if self.config.auto_reconnect:
+                self.reconnect_manager = ReconnectManager(
+                    self,
+                    max_retries=self.config.reconnect_max_retries,
+                    base_delay=self.config.reconnect_base_delay,
+                    max_delay=self.config.reconnect_max_delay
+                )
 
             self._update_status(TunnelStatus.CONNECTED)
             return True
@@ -1232,6 +1314,15 @@ class SSHTunnel:
                 finally:
                     self.health_check_thread = None
 
+            # 停止自动重连管理器
+            if self.reconnect_manager:
+                try:
+                    self.reconnect_manager.stop_auto_reconnect()
+                except Exception as e:
+                    print(f"停止自动重连管理器时出错: {e}")
+                finally:
+                    self.reconnect_manager = None
+
             # 更新状态
             self._update_status(TunnelStatus.STOPPED)
             
@@ -1260,36 +1351,6 @@ class SSHTunnel:
             return False
         self.stop()
         return self.start()
-
-
-class ReconnectManager:
-    """自动重连管理器"""
-
-    def __init__(self, tunnel: SSHTunnel, max_retries: int = 10,
-                 base_delay: float = 1.0, max_delay: float = 60.0):
-        self.tunnel = tunnel
-        self.max_retries = max_retries
-        self.base_delay = base_delay
-        self.max_delay = max_delay
-        self.current_delay = base_delay
-        self.retry_count = 0
-
-    def should_reconnect(self) -> bool:
-        """检查是否应该重连"""
-        if self.retry_count >= self.max_retries:
-            return False
-        return True
-
-    def wait_before_reconnect(self):
-        """指数退避等待"""
-        time.sleep(self.current_delay)
-        # 指数退避，最大延迟不超过 max_delay
-        self.current_delay = min(self.current_delay * 2, self.max_delay)
-
-    def reset(self):
-        """重置重连状态"""
-        self.current_delay = self.base_delay
-        self.retry_count = 0
 
 
 class NetworkTester:

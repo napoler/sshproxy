@@ -256,7 +256,7 @@ class SOCKS5Server:
             self.server_socket.bind((self.local_address, self.local_port))
             self.server_socket.listen(5)
 
-            print(f"SOCKS5服务器启动成功，监听 {self.local_address}:{self.local_port}")
+            logger.info(f"SOCKS5服务器启动成功，监听 {self.local_address}:{self.local_port}")
             
             # 启动服务器线程
             server_thread = threading.Thread(target=self._server_loop, daemon=True)
@@ -264,7 +264,7 @@ class SOCKS5Server:
             
             return True
         except Exception as e:
-            print(f"启动SOCKS5服务器失败: {e}")
+            logger.error(f"启动SOCKS5服务器失败: {e}")
             raise Exception(f"启动SOCKS5服务器失败: {e}")
     
     def stop(self):
@@ -284,13 +284,13 @@ class SOCKS5Server:
                 if thread.is_alive():
                     thread.join(timeout=2)
                     if thread.is_alive():
-                        print(f"警告: 客户端线程未能在2秒内正常结束")
+                        logger.warning(f"客户端线程未能在2秒内正常结束")
             except Exception as e:
-                print(f"等待客户端线程结束时出错: {e}")
+                logger.error(f"等待客户端线程结束时出错: {e}")
     
     def _server_loop(self):
         """服务器主循环"""
-        print(f"SOCKS5服务器主循环开始，停止事件: {self.stop_event.is_set()}")
+        logger.debug(f"SOCKS5服务器主循环开始，停止事件: {self.stop_event.is_set()}")
         while not self.stop_event.is_set():
             try:
                 # 使用select来避免阻塞,设置超时以便检测stop_event
@@ -298,7 +298,7 @@ class SOCKS5Server:
                 if readable:
                     try:
                         client_socket, client_address = self.server_socket.accept()
-                        print(f"SOCKS5客户端连接: {client_address}")
+                        logger.debug(f"SOCKS5客户端连接: {client_address}")
 
                         # 为每个客户端创建新线程
                         client_thread = threading.Thread(
@@ -314,15 +314,15 @@ class SOCKS5Server:
                     except OSError as e:
                         # socket已关闭或超时，继续循环检查stop_event
                         if not self.stop_event.is_set():
-                            print(f"SOCKS5 accept错误: {e}")
+                            logger.error(f"SOCKS5 accept错误: {e}")
 
             except Exception as e:
                 # 忽略超时等非致命错误，继续循环
                 if not self.stop_event.is_set():
                     # 只在非停止状态打印错误
                     if "timeout" not in str(e).lower():
-                        print(f"SOCKS5服务器错误: {e}")
-        print("SOCKS5服务器主循环结束")
+                        logger.error(f"SOCKS5服务器错误: {e}")
+        logger.debug("SOCKS5服务器主循环结束")
     
     def _handle_client(self, client_socket: socket.socket, client_address: Tuple[str, int]):
         """处理客户端连接"""
@@ -646,7 +646,7 @@ class HTTPProxyServer:
             self.server_socket.bind((self.local_address, self.local_port))
             self.server_socket.listen(5)
 
-            print(f"HTTP代理服务器启动成功，监听 {self.local_address}:{self.local_port}")
+            logger.info(f"HTTP代理服务器启动成功，监听 {self.local_address}:{self.local_port}")
 
             # 启动服务器线程
             server_thread = threading.Thread(target=self._server_loop, daemon=True)
@@ -654,7 +654,7 @@ class HTTPProxyServer:
 
             return True
         except Exception as e:
-            print(f"启动HTTP代理服务器失败: {e}")
+            logger.error(f"启动HTTP代理服务器失败: {e}")
             raise Exception(f"启动HTTP代理服务器失败: {e}")
 
     def stop(self):
@@ -677,13 +677,13 @@ class HTTPProxyServer:
                 if thread.is_alive():
                     thread.join(timeout=2)
                     if thread.is_alive():
-                        print(f"警告: 客户端线程未能在2秒内正常结束")
+                        logger.warning(f"客户端线程未能在2秒内正常结束")
             except Exception as e:
-                print(f"等待客户端线程结束时出错: {e}")
+                logger.error(f"等待客户端线程结束时出错: {e}")
 
     def _server_loop(self):
         """服务器主循环"""
-        print(f"HTTP代理服务器主循环开始")
+        logger.debug(f"HTTP代理服务器主循环开始")
         while not self.stop_event.is_set():
             try:
                 # 使用 select 来避免阻塞,设置超时以便检测stop_event
@@ -691,7 +691,7 @@ class HTTPProxyServer:
                 if readable:
                     try:
                         client_socket, client_address = self.server_socket.accept()
-                        print(f"HTTP代理客户端连接: {client_address}")
+                        logger.debug(f"HTTP代理客户端连接: {client_address}")
 
                         # 为每个客户端创建新线程
                         client_thread = threading.Thread(
@@ -707,14 +707,14 @@ class HTTPProxyServer:
                     except OSError as e:
                         # socket已关闭或超时，继续循环检查stop_event
                         if not self.stop_event.is_set():
-                            print(f"HTTP代理 accept错误: {e}")
+                            logger.error(f"HTTP代理 accept错误: {e}")
 
             except Exception as e:
                 # 忽略超时等非致命错误，继续循环
                 if not self.stop_event.is_set():
                     if "timeout" not in str(e).lower():
-                        print(f"HTTP代理服务器错误: {e}")
-        print("HTTP代理服务器主循环结束")
+                        logger.error(f"HTTP代理服务器错误: {e}")
+        logger.debug("HTTP代理服务器主循环结束")
 
     def _handle_client(self, client_socket: socket.socket, client_address: Tuple[str, int]):
         """处理客户端连接"""
@@ -735,7 +735,7 @@ class HTTPProxyServer:
             self._forward_data(client_socket)
 
         except Exception as e:
-            print(f"处理HTTP代理客户端 {client_address} 时出错: {e}")
+            logger.error(f"处理HTTP代理客户端 {client_address} 时出错: {e}")
         finally:
             # 确保 SSH channel 被正确关闭
             if ssh_channel:
@@ -857,17 +857,17 @@ class HTTPProxyServer:
 
             # 通过 SSH 建立到目标的连接
             try:
-                print(f"HTTP代理: 尝试连接到 {target_host}:{target_port}")
+                logger.debug(f"HTTP代理: 尝试连接到 {target_host}:{target_port}")
 
                 channel = self.ssh_transport.open_channel(
                     'direct-tcpip',
                     (target_host, target_port),
                     ('', 0)
                 )
-                print(f"HTTP代理: 成功创建通道到 {target_host}:{target_port}")
+                logger.debug(f"HTTP代理: 成功创建通道到 {target_host}:{target_port}")
 
             except Exception as e:
-                print(f"HTTP代理: 连接失败 {target_host}:{target_port} - {e}")
+                logger.warning(f"HTTP代理: 连接失败 {target_host}:{target_port} - {e}")
                 error_msg = str(e).lower()
                 if "name or service not known" in error_msg or "host" in error_msg:
                     status_code, reason = 502, "Bad Gateway"
@@ -890,7 +890,7 @@ class HTTPProxyServer:
             return target_host, target_port, True
 
         except Exception as e:
-            print(f"HTTP代理: 处理请求时出错 - {e}")
+            logger.error(f"HTTP代理: 处理请求时出错 - {e}")
             try:
                 self._send_response(client_socket, 500, "Internal Server Error", str(e))
             except Exception:
@@ -1003,7 +1003,7 @@ class HTTPProxyServer:
                             break
 
         except Exception as e:
-            print(f"HTTP代理数据转发错误: {e}")
+            logger.error(f"HTTP代理数据转发错误: {e}")
         finally:
             # 确保资源被正确清理
             try:
@@ -1313,7 +1313,7 @@ class SSHTunnel:
                 try:
                     self.socks5_server.stop()
                 except Exception as e:
-                    print(f"停止SOCKS5服务器时出错: {e}")
+                    logger.error(f"停止SOCKS5服务器时出错: {e}")
                 finally:
                     self.socks5_server = None
 
@@ -1322,7 +1322,7 @@ class SSHTunnel:
                 try:
                     self.http_proxy_server.stop()
                 except Exception as e:
-                    print(f"停止HTTP代理服务器时出错: {e}")
+                    logger.error(f"停止HTTP代理服务器时出错: {e}")
                 finally:
                     self.http_proxy_server = None
             
@@ -1332,7 +1332,7 @@ class SSHTunnel:
                     if self.transport.is_active():
                         self.transport.close()
                 except Exception as e:
-                    print(f"关闭SSH传输时出错: {e}")
+                    logger.error(f"关闭SSH传输时出错: {e}")
                 finally:
                     self.transport = None
                 
@@ -1341,7 +1341,7 @@ class SSHTunnel:
                 try:
                     self.ssh_client.close()
                 except Exception as e:
-                    print(f"关闭SSH客户端时出错: {e}")
+                    logger.error(f"关闭SSH客户端时出错: {e}")
                 finally:
                     self.ssh_client = None
                 
@@ -1350,7 +1350,7 @@ class SSHTunnel:
                 try:
                     self.thread.join(timeout=3)
                 except Exception as e:
-                    print(f"等待线程结束时出错: {e}")
+                    logger.error(f"等待线程结束时出错: {e}")
                 finally:
                     self.thread = None
 
@@ -1359,7 +1359,7 @@ class SSHTunnel:
                 try:
                     self.health_check_thread.join(timeout=3)
                 except Exception as e:
-                    print(f"等待健康检查线程结束时出错: {e}")
+                    logger.error(f"等待健康检查线程结束时出错: {e}")
                 finally:
                     self.health_check_thread = None
 
@@ -1368,7 +1368,7 @@ class SSHTunnel:
                 try:
                     self.reconnect_manager.stop_auto_reconnect()
                 except Exception as e:
-                    print(f"停止自动重连管理器时出错: {e}")
+                    logger.error(f"停止自动重连管理器时出错: {e}")
                 finally:
                     self.reconnect_manager = None
 
@@ -1376,7 +1376,7 @@ class SSHTunnel:
             self._update_status(TunnelStatus.STOPPED)
             
         except Exception as e:
-            print(f"停止隧道时发生错误: {e}")
+            logger.error(f"停止隧道时发生错误: {e}")
             # 即使出错也要更新状态
             self._update_status(TunnelStatus.STOPPED)
     
@@ -1465,7 +1465,7 @@ class NetworkTester:
             return avg_time, packet_loss
             
         except Exception as e:
-            print(f"ping测试失败: {e}")
+            logger.error(f"ping测试失败: {e}")
             return 0.0, 100.0
     
     @staticmethod
@@ -1548,7 +1548,7 @@ class NetworkTester:
                 sock.close()
                 
         except Exception as e:
-            print(f"带宽测试失败: {e}")
+            logger.error(f"带宽测试失败: {e}")
             return 0.0
 
 
@@ -1601,7 +1601,7 @@ class TunnelManager:
             try:
                 callback(tunnel_name, status, error_msg)
             except Exception as e:
-                print(f"状态回调错误: {e}")
+                logger.error(f"状态回调错误: {e}")
     
     def add_tunnel(self, config: TunnelConfig) -> bool:
         """添加隧道"""
@@ -1613,7 +1613,7 @@ class TunnelManager:
             self.tunnels[config.name] = tunnel
             return True
         except Exception as e:
-            print(f"添加隧道失败: {e}")
+            logger.error(f"添加隧道失败: {e}")
             return False
     
     def remove_tunnel(self, name: str) -> bool:

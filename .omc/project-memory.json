@@ -88,8 +88,8 @@
   "hotPaths": [
     {
       "path": "src/ssh_tunnel.py",
-      "accessCount": 90,
-      "lastAccessed": 1775476548804,
+      "accessCount": 123,
+      "lastAccessed": 1775508953297,
       "type": "file"
     },
     {
@@ -106,8 +106,8 @@
     },
     {
       "path": "docker-compose.yml",
-      "accessCount": 10,
-      "lastAccessed": 1775474327170,
+      "accessCount": 13,
+      "lastAccessed": 1775508376256,
       "type": "file"
     },
     {

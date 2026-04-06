@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"# Kill the local SSH SOCKS5 on 1080 so Docker can use it\\nkill 3708010 2>/dev/null || true\\nsleep 1\\n# Now test\\ntimeout 5 curl -s --socks5 127.0.0.1:2081 http://httpbin.org/ip 2>&1\",\"desc...",
+  "error": "Exit code 52",
+  "timestamp": "2026-04-06T20:20:15.657Z",
+  "retry_count": 1
+}

@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"docker exec sshproxy ps aux 2>&1\",\"description\":\"Check running processes in container\"}",
+  "error": "Exit code 127\nOCI runtime exec failed: exec failed: unable to start container process: exec: \"ps\": executable file not found in $PATH",
+  "timestamp": "2026-04-06T19:08:50.356Z",
+  "retry_count": 1
+}

@@ -1,0 +1,218 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1775424817774,
+  "projectRoot": "/mnt/data/dev/sshproxy",
+  "techStack": {
+    "languages": [
+      {
+        "name": "Python",
+        "version": null,
+        "confidence": "high",
+        "markers": [
+          "requirements.txt"
+        ]
+      }
+    ],
+    "frameworks": [],
+    "packageManager": "pip",
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": null,
+    "testCommand": null,
+    "lintCommand": null,
+    "devCommand": null,
+    "scripts": {}
+  },
+  "conventions": {
+    "namingStyle": "snake_case",
+    "importStyle": null,
+    "testPattern": null,
+    "fileOrganization": null
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [
+      "docs",
+      "src"
+    ],
+    "gitBranches": {
+      "defaultBranch": "main",
+      "branchingStrategy": null
+    }
+  },
+  "customNotes": [
+    {
+      "timestamp": 1775495795679,
+      "source": "manual",
+      "category": "architecture",
+      "content": "SSHProxy 项目 - 基于 Python + PyQt5 的 SSH 隧道管理工具。支持 SOCKS5/HTTP 代理，本地端口转发。核心模块: ssh_tunnel.py (隧道+重连), config_manager.py (配置管理), error_handler.py (错误处理+重试策略+熔断器)。Docker 已配置为开箱即用。"
+    }
+  ],
+  "directoryMap": {
+    "config": {
+      "path": "config",
+      "purpose": "Configuration files",
+      "fileCount": 1,
+      "lastAccessed": 1775424817741,
+      "keyFiles": []
+    },
+    "debian": {
+      "path": "debian",
+      "purpose": null,
+      "fileCount": 0,
+      "lastAccessed": 1775424817750,
+      "keyFiles": []
+    },
+    "docs": {
+      "path": "docs",
+      "purpose": "Documentation",
+      "fileCount": 5,
+      "lastAccessed": 1775424817758,
+      "keyFiles": [
+        "API_REFERENCE.md",
+        "DEVELOPMENT.md",
+        "DEVELOPMENT_DETAILED.md",
+        "PROJECT_OVERVIEW.md",
+        "USER_MANUAL.md"
+      ]
+    },
+    "src": {
+      "path": "src",
+      "purpose": "Source code",
+      "fileCount": 10,
+      "lastAccessed": 1775424817763,
+      "keyFiles": [
+        "__init__.py",
+        "config_import_export.py",
+        "config_manager.py",
+        "error_handler.py",
+        "gui_main.py"
+      ]
+    }
+  },
+  "hotPaths": [
+    {
+      "path": "src/ssh_tunnel.py",
+      "accessCount": 116,
+      "lastAccessed": 1775504546885,
+      "type": "file"
+    },
+    {
+      "path": "src/gui_main.py",
+      "accessCount": 63,
+      "lastAccessed": 1775494957153,
+      "type": "file"
+    },
+    {
+      "path": "task_plan.md",
+      "accessCount": 28,
+      "lastAccessed": 1775495935932,
+      "type": "file"
+    },
+    {
+      "path": "docker-compose.yml",
+      "accessCount": 18,
+      "lastAccessed": 1775503753482,
+      "type": "file"
+    },
+    {
+      "path": "main.py",
+      "accessCount": 14,
+      "lastAccessed": 1775502002650,
+      "type": "file"
+    },
+    {
+      "path": "Dockerfile",
+      "accessCount": 14,
+      "lastAccessed": 1775504085589,
+      "type": "file"
+    },
+    {
+      "path": "src/config_manager.py",
+      "accessCount": 10,
+      "lastAccessed": 1775497008392,
+      "type": "file"
+    },
+    {
+      "path": "src",
+      "accessCount": 10,
+      "lastAccessed": 1775497561964,
+      "type": "directory"
+    },
+    {
+      "path": "",
+      "accessCount": 9,
+      "lastAccessed": 1775501524220,
+      "type": "directory"
+    },
+    {
+      "path": "progress.md",
+      "accessCount": 7,
+      "lastAccessed": 1775494571023,
+      "type": "file"
+    },
+    {
+      "path": "README.md",
+      "accessCount": 7,
+      "lastAccessed": 1775495476212,
+      "type": "file"
+    },
+    {
+      "path": "config/tunnels.json",
+      "accessCount": 6,
+      "lastAccessed": 1775499092638,
+      "type": "file"
+    },
+    {
+      "path": "findings.md",
+      "accessCount": 4,
+      "lastAccessed": 1775494570560,
+      "type": "file"
+    },
+    {
+      "path": "docs/IMPLEMENTATION_PLAN.md",
+      "accessCount": 3,
+      "lastAccessed": 1775475772226,
+      "type": "file"
+    },
+    {
+      "path": "requirements.txt",
+      "accessCount": 2,
+      "lastAccessed": 1775426155339,
+      "type": "file"
+    },
+    {
+      "path": "src/logger.py",
+      "accessCount": 2,
+      "lastAccessed": 1775504346097,
+      "type": "file"
+    },
+    {
+      "path": "docs/PROJECT_OVERVIEW.md",
+      "accessCount": 1,
+      "lastAccessed": 1775424857145,
+      "type": "file"
+    },
+    {
+      "path": "docs/DEVELOPMENT.md",
+      "accessCount": 1,
+      "lastAccessed": 1775424857421,
+      "type": "file"
+    },
+    {
+      "path": "CLAUDE.md",
+      "accessCount": 1,
+      "lastAccessed": 1775424942656,
+      "type": "file"
+    },
+    {
+      "path": "PACKAGING.md",
+      "accessCount": 1,
+      "lastAccessed": 1775425137675,
+      "type": "file"
+    }
+  ],
+  "userDirectives": []
+}

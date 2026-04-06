@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"python3 -c \\\"from src.config_manager import ConfigManager, DefaultConfigGenerator; print('Import OK')\\\"\"}",
+  "error": "Exit code 1\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n    from src.config_manager import ConfigManager, DefaultConfigGenerator; print('Import OK')\n    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/mnt/data/dev/sshproxy/src/config_manager.py\", line 8, in <module>\n    class ConfigManager:\n    ...<185 lines>...\n                return []\n  File \"/mnt/data/dev/sshproxy/src/config_manager.py\", line 85, in ConfigManager\n    def load_tunnel...",
+  "timestamp": "2026-04-06T17:01:04.456Z",
+  "retry_count": 1
+}

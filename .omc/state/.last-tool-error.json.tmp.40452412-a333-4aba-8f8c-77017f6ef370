@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"docker exec sshproxy bash -c \\\"python -c \\\\\\\"import urllib.request; print(urllib.request.urlopen('http://172.17.0.1:8080', timeout=5).read(200))\\\\\\\" 2>&1\\\"\",\"description\":\"Test port 8080 r...",
+  "error": "Exit code 1\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"/usr/local/lib/python3.9/urllib/request.py\", line 214, in urlopen\n    return opener.open(url, data, timeout)\n  File \"/usr/local/lib/python3.9/urllib/request.py\", line 517, in open\n    response = self._open(req, data)\n  File \"/usr/local/lib/python3.9/urllib/request.py\", line 534, in _open\n    result = self._call_chain(self.handle_open, protocol, protocol +\n  File \"/usr/local/lib/python3.9/urllib/request....",
+  "timestamp": "2026-04-06T18:31:55.313Z",
+  "retry_count": 1
+}

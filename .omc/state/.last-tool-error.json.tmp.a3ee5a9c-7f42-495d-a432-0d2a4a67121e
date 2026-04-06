@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"docker exec sshproxy netstat -tlnp 2>/dev/null || docker exec sshproxy ss -tlnp\",\"description\":\"Check listening ports inside container\"}",
+  "error": "Exit code 127\nOCI runtime exec failed: exec failed: unable to start container process: exec: \"netstat\": executable file not found in $PATH\r\nOCI runtime exec failed: exec failed: unable to start container process: exec: \"ss\": executable file not found in $PATH",
+  "timestamp": "2026-04-06T20:08:22.460Z",
+  "retry_count": 2
+}

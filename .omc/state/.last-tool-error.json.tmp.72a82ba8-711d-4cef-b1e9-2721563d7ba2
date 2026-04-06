@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"timeout 20 bash -c '\\npython main.py --no-gui --auto-start 2>&1 &\\nPID=$!\\nsleep 5\\necho \\\"=== Test 1 ===\\\"\\ncurl -s --socks5 127.0.0.1:1080 http://httpbin.org/ip\\necho \\\"\\\"\\necho \\\"=== Te...",
+  "error": "Exit code 1\nTraceback (most recent call last):\n  File \"/mnt/data/dev/sshproxy/main.py\", line 25, in <module>\n    from src.gui_main import main as gui_main\n  File \"/mnt/data/dev/sshproxy/src/gui_main.py\", line 3, in <module>\n    from PyQt5.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,\n    ...<5 lines>...\n                                QListWidget, QAbstractItemView)\nModuleNotFoundError: No module named 'PyQt5'\n=== Test 1 ===\n{\n  \"origin\": \"96.126.102.23\"\n}\n\n=== Test 2 ===\n{\n...",
+  "timestamp": "2026-04-06T19:28:46.089Z",
+  "retry_count": 2
+}

@@ -1,0 +1,199 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1775424817774,
+  "projectRoot": "/mnt/data/dev/sshproxy",
+  "techStack": {
+    "languages": [
+      {
+        "name": "Python",
+        "version": null,
+        "confidence": "high",
+        "markers": [
+          "requirements.txt"
+        ]
+      }
+    ],
+    "frameworks": [],
+    "packageManager": "pip",
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": null,
+    "testCommand": null,
+    "lintCommand": null,
+    "devCommand": null,
+    "scripts": {}
+  },
+  "conventions": {
+    "namingStyle": "snake_case",
+    "importStyle": null,
+    "testPattern": null,
+    "fileOrganization": null
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [
+      "docs",
+      "src"
+    ],
+    "gitBranches": {
+      "defaultBranch": "main",
+      "branchingStrategy": null
+    }
+  },
+  "customNotes": [],
+  "directoryMap": {
+    "config": {
+      "path": "config",
+      "purpose": "Configuration files",
+      "fileCount": 1,
+      "lastAccessed": 1775424817741,
+      "keyFiles": []
+    },
+    "debian": {
+      "path": "debian",
+      "purpose": null,
+      "fileCount": 0,
+      "lastAccessed": 1775424817750,
+      "keyFiles": []
+    },
+    "docs": {
+      "path": "docs",
+      "purpose": "Documentation",
+      "fileCount": 5,
+      "lastAccessed": 1775424817758,
+      "keyFiles": [
+        "API_REFERENCE.md",
+        "DEVELOPMENT.md",
+        "DEVELOPMENT_DETAILED.md",
+        "PROJECT_OVERVIEW.md",
+        "USER_MANUAL.md"
+      ]
+    },
+    "src": {
+      "path": "src",
+      "purpose": "Source code",
+      "fileCount": 10,
+      "lastAccessed": 1775424817763,
+      "keyFiles": [
+        "__init__.py",
+        "config_import_export.py",
+        "config_manager.py",
+        "error_handler.py",
+        "gui_main.py"
+      ]
+    }
+  },
+  "hotPaths": [
+    {
+      "path": "src/ssh_tunnel.py",
+      "accessCount": 95,
+      "lastAccessed": 1775507974026,
+      "type": "file"
+    },
+    {
+      "path": "src/gui_main.py",
+      "accessCount": 27,
+      "lastAccessed": 1775426487830,
+      "type": "file"
+    },
+    {
+      "path": "task_plan.md",
+      "accessCount": 19,
+      "lastAccessed": 1775476415853,
+      "type": "file"
+    },
+    {
+      "path": "docker-compose.yml",
+      "accessCount": 14,
+      "lastAccessed": 1775508420872,
+      "type": "file"
+    },
+    {
+      "path": "Dockerfile",
+      "accessCount": 9,
+      "lastAccessed": 1775474779035,
+      "type": "file"
+    },
+    {
+      "path": "main.py",
+      "accessCount": 9,
+      "lastAccessed": 1775476191491,
+      "type": "file"
+    },
+    {
+      "path": "",
+      "accessCount": 7,
+      "lastAccessed": 1775475767799,
+      "type": "directory"
+    },
+    {
+      "path": "README.md",
+      "accessCount": 6,
+      "lastAccessed": 1775426769001,
+      "type": "file"
+    },
+    {
+      "path": "progress.md",
+      "accessCount": 6,
+      "lastAccessed": 1775476136691,
+      "type": "file"
+    },
+    {
+      "path": "src",
+      "accessCount": 6,
+      "lastAccessed": 1775476279901,
+      "type": "directory"
+    },
+    {
+      "path": "findings.md",
+      "accessCount": 3,
+      "lastAccessed": 1775425285655,
+      "type": "file"
+    },
+    {
+      "path": "docs/IMPLEMENTATION_PLAN.md",
+      "accessCount": 3,
+      "lastAccessed": 1775475772226,
+      "type": "file"
+    },
+    {
+      "path": "requirements.txt",
+      "accessCount": 2,
+      "lastAccessed": 1775426155339,
+      "type": "file"
+    },
+    {
+      "path": "docs/PROJECT_OVERVIEW.md",
+      "accessCount": 1,
+      "lastAccessed": 1775424857145,
+      "type": "file"
+    },
+    {
+      "path": "docs/DEVELOPMENT.md",
+      "accessCount": 1,
+      "lastAccessed": 1775424857421,
+      "type": "file"
+    },
+    {
+      "path": "CLAUDE.md",
+      "accessCount": 1,
+      "lastAccessed": 1775424942656,
+      "type": "file"
+    },
+    {
+      "path": "PACKAGING.md",
+      "accessCount": 1,
+      "lastAccessed": 1775425137675,
+      "type": "file"
+    },
+    {
+      "path": "src/config_manager.py",
+      "accessCount": 1,
+      "lastAccessed": 1775474946433,
+      "type": "file"
+    }
+  ],
+  "userDirectives": []
+}

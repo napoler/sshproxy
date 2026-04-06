@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"docker run -d --name sshproxy --privileged --network sshproxy_net -p 2081:1080/tcp -p 20080:8080/tcp -p 20081:8081/tcp -v /mnt/data/dev/sshproxy/config:/app/config -v /root/.ssh:/root/.ssh...",
+  "error": "Exit code 125\ndocker: Error response from daemon: Conflict. The container name \"/sshproxy\" is already in use by container \"de06ffe0986b28f5ddc002a84c68c64e98700246438bee1457a7f3f408e5e297\". You have to remove (or rename) that container to be able to reuse that name.\n\nRun 'docker run --help' for more information",
+  "timestamp": "2026-04-06T17:49:09.647Z",
+  "retry_count": 2
+}

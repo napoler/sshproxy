@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"curl -s --socks5 172.28.0.2:1080 http://httpbin.org/ip\",\"description\":\"Test SOCKS5 via container internal IP\"}",
+  "error": "Exit code 56",
+  "timestamp": "2026-04-06T20:11:46.542Z",
+  "retry_count": 1
+}

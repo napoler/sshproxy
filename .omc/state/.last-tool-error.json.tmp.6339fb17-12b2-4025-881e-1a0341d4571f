@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"docker exec sshproxy python -c \\\"\\nimport subprocess\\nresult = subprocess.run(['pgrep', '-a', 'python'], capture_output=True, text=True)\\nprint('Python processes:', result.stdout, result.s...",
+  "error": "Exit code 1\nTraceback (most recent call last):\n  File \"<string>\", line 3, in <module>\n  File \"/usr/local/lib/python3.9/subprocess.py\", line 505, in run\n    with Popen(*popenargs, **kwargs) as process:\n  File \"/usr/local/lib/python3.9/subprocess.py\", line 951, in __init__\n    self._execute_child(args, executable, preexec_fn, close_fds,\n  File \"/usr/local/lib/python3.9/subprocess.py\", line 1837, in _execute_child\n    raise child_exception_type(errno_num, err_msg, err_filename)\nFileNotFoundError: [...",
+  "timestamp": "2026-04-06T19:32:45.574Z",
+  "retry_count": 2
+}

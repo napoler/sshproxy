@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"docker exec sshproxy python -c \\\"\\nimport sys\\nsys.path.insert(0, '/app/src')\\nfrom config_manager import ConfigManager\\ncm = ConfigManager()\\ntunnels = cm.load_tunnels()\\nfor t in tunnels...",
+  "error": "Exit code 1\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n  File \"/app/src/config_manager.py\", line 4, in <module>\n    from .ssh_tunnel import TunnelConfig, TunnelManager\nImportError: attempted relative import with no known parent package",
+  "timestamp": "2026-04-06T17:46:21.370Z",
+  "retry_count": 1
+}

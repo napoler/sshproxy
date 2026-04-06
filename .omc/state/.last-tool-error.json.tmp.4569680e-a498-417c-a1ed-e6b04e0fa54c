@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"docker exec -it sshproxy python3 -c \\\"\\nimport sys\\nsys.path.insert(0, '/app')\\nfrom src.ssh_tunnel import SSHTunnel, TunnelConfig\\nimport json\\n\\nwith open('/app/config/tunnels.json') as ...",
+  "error": "Exit code 1\nthe input device is not a TTY",
+  "timestamp": "2026-04-06T18:23:05.567Z",
+  "retry_count": 1
+}

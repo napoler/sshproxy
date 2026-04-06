@@ -9,9 +9,13 @@ import struct
 import select
 import hashlib
 import base64
+import logging
 from typing import Dict, List, Optional, Callable, Tuple
 from dataclasses import dataclass
 from enum import Enum
+
+# 获取logger
+logger = logging.getLogger('sshproxy')
 
 
 class TunnelStatus(Enum):
@@ -54,6 +58,7 @@ class TunnelConfig:
     http_username: str = ""  # HTTP代理用户名
     http_password: str = ""  # HTTP代理密码
     max_connections: int = 5  # 最大连接数
+    auto_start: bool = False  # 是否自动启动
     auto_reconnect: bool = False  # 是否自动重连
     reconnect_max_retries: int = 10  # 最大重连次数
     reconnect_base_delay: float = 1.0  # 基础重连延迟(秒)
@@ -333,12 +338,14 @@ class SOCKS5Server:
             
             # 获取SSH channel引用
             ssh_channel = getattr(client_socket, 'ssh_channel', None)
-            
+            logger.debug(f"_handle_client: ssh_channel={ssh_channel}, closed={ssh_channel.closed if ssh_channel else 'N/A'}")
+
             # 开始转发数据
             self._forward_data(client_socket)
+            logger.debug(f"_handle_client: _forward_data returned")
             
         except Exception as e:
-            print(f"处理客户端 {client_address} 时出错: {e}")
+            logger.debug(f"处理客户端 {client_address} 时出错: {e}")
         finally:
             # 确保SSH channel被正确关闭
             if ssh_channel:
@@ -478,17 +485,17 @@ class SOCKS5Server:
             # 通过SSH连接到目标
             try:
                 # 记录连接尝试
-                print(f"SOCKS5: 尝试连接到 {dst_addr}:{dst_port}")
-                
+                logger.debug(f"SOCKS5: 尝试连接到 {dst_addr}:{dst_port}")
+
                 channel = self.ssh_transport.open_channel(
                     'direct-tcpip',
                     (dst_addr, dst_port),
                     ('', 0)
                 )
-                print(f"SOCKS5: 成功创建通道到 {dst_addr}:{dst_port}")
+                logger.debug(f"SOCKS5: 成功创建通道到 {dst_addr}:{dst_port}")
             except Exception as e:
                 # 连接失败，发送适当的错误码
-                print(f"SOCKS5: 连接失败 {dst_addr}:{dst_port} - {e}")
+                logger.debug(f"SOCKS5: 连接失败 {dst_addr}:{dst_port} - {e}")
                 
                 # 根据错误类型发送不同的错误码
                 error_msg = str(e).lower()
@@ -518,44 +525,67 @@ class SOCKS5Server:
             return False
     
     def _forward_data(self, client_socket: socket.socket):
-        """转发数据"""
+        """转发数据 - 使用轮询方式处理SSH channel和socket"""
         channel = None
         try:
             channel = client_socket.ssh_channel
-            
+            logger.debug(f"_forward_data: started, channel={channel}, closed={channel.closed if channel else 'N/A'}")
+
+            # 设置 socket 超时，以便可以定期检查 stop_event
+            client_socket.settimeout(0.3)
+
             while not self.stop_event.is_set():
-                # 使用select检查可读的套接字
-                readable, _, exceptional = select.select(
-                    [client_socket, channel], [], [client_socket, channel], 1.0
-                )
-                
-                if exceptional:
-                    break
-                
-                for sock in readable:
-                    if sock is client_socket:
-                        # 从客户端读取数据，发送到远程
-                        try:
-                            data = client_socket.recv(4096)
-                            if not data:
-                                break
+                try:
+                    # 从客户端读取数据，发送到远程
+                    try:
+                        data = client_socket.recv(4096)
+                        if data:
+                            logger.debug(f"_forward_data: received {len(data)} bytes from client")
                             if channel and not channel.closed:
-                                channel.send(data)
-                        except (ConnectionError, OSError):
+                                sent = channel.send(data)
+                                logger.debug(f"_forward_data: sent {sent} bytes to channel")
+                        else:
+                            # 客户端关闭连接
+                            logger.debug(f"_forward_data: client closed connection")
                             break
-                    
-                    elif sock is channel:
-                        # 从远程读取数据，发送到客户端
+                    except socket.timeout:
+                        pass  # 正常超时，继续循环
+                    except (ConnectionError, OSError) as e:
+                        logger.debug(f"_forward_data: client recv error {e}")
+                        break
+
+                    # 从远程读取数据，发送到客户端
+                    # 注意：Paramiko channel.recv() 在没有数据时会阻塞
+                    # 我们使用超时来避免永久阻塞，同时定期检查 stop_event
+                    if channel and not channel.closed:
                         try:
-                            data = channel.recv(4096)
-                            if not data:
-                                break
-                            client_socket.send(data)
-                        except (ConnectionError, OSError):
+                            # 使用 channel.recv() 带超时，代替 select.select()
+                            # channel.status_event 是 Paramiko 内部的事件对象
+                            # 当 channel 有数据可读时会被设置
+                            channel.settimeout(0.3)  # 设置 channel 的超时
+                            try:
+                                data = channel.recv(4096)
+                                if data:
+                                    logger.debug(f"_forward_data: received {len(data)} bytes from channel")
+                                    client_socket.sendall(data)
+                                    logger.debug(f"_forward_data: sent {len(data)} bytes to client")
+                                else:
+                                    # SSH channel 关闭
+                                    logger.debug(f"_forward_data: channel closed by remote")
+                                    break
+                            except socket.timeout:
+                                # 正常超时，没有数据，继续循环
+                                pass
+                        except Exception as e:
+                            logger.debug(f"_forward_data: channel recv error: {e}")
                             break
-                
+
+                except Exception as e:
+                    logger.debug(f"_forward_data: inner loop error {e}")
+                    break
+
         except Exception as e:
-            print(f"数据转发错误: {e}")
+            logger.debug(f"数据转发错误: {e}")
         finally:
             # 确保资源被正确清理
             try:
@@ -564,7 +594,7 @@ class SOCKS5Server:
                         client_socket.ssh_channel.close()
             except Exception:
                 pass
-            
+
             try:
                 if client_socket:
                     client_socket.close()

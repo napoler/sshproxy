@@ -216,9 +216,11 @@ def main():
         setup_environment()
         
         # 设置日志级别
-        log_level = getattr(logging, args.log_level)
+        log_level = getattr(logging, args.log_level.upper(), logging.INFO)
         if args.debug:
             log_level = logging.DEBUG
+        logging.getLogger('sshproxy').setLevel(log_level)
+        logger.info(f"日志级别设置为: {logging.getLevelName(log_level)}")
         
         # 验证依赖
         if not validate_dependencies():

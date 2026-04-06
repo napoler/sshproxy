@@ -41,6 +41,8 @@ RUN mkdir -p /app/config
 # 设置环境变量 - 无头模式
 ENV QT_QPA_PLATFORM=offscreen
 ENV DISPLAY=
+# 立即输出Python stdout/stderr（不被缓冲）
+ENV PYTHONUNBUFFERED=1
 
-# 默认运行无 GUI 模式
-CMD ["python", "main.py", "--no-gui", "--auto-start"]
+# 默认运行无 GUI 模式，DEBUG级别日志
+CMD ["python", "main.py", "--no-gui", "--auto-start", "--log-level", "DEBUG"]

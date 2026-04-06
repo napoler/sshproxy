@@ -1,17 +1,24 @@
 import logging
 import os
 from datetime import datetime
+from typing import Optional
 
 
 class Logger:
-    def __init__(self, log_dir: str = None, log_level: int = logging.INFO):
+    def __init__(self, log_dir: Optional[str] = None, log_level: Optional[int] = None):
         if log_dir is None:
             # 自动检测日志目录
             log_dir = os.environ.get("SSHPROXY_LOG_DIR")
             if not log_dir:
                 # 开发环境，使用相对路径
                 log_dir = "logs"
-        
+
+        # 如果未指定日志级别，从环境变量读取
+        if log_level is None:
+            log_level_str = os.environ.get("LOG_LEVEL", "INFO")
+            log_level = getattr(logging, log_level_str.upper(), logging.INFO)
+        assert isinstance(log_level, int), f"log_level must be int, got {type(log_level)}"
+
         self.log_dir = log_dir
         self.log_level = log_level
         self._ensure_log_dir()
@@ -47,7 +54,7 @@ class Logger:
         
         # 创建控制台handler
         console_handler = logging.StreamHandler()
-        console_handler.setLevel(logging.WARNING)
+        console_handler.setLevel(self.log_level)
         
         # 创建formatter
         formatter = logging.Formatter(

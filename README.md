@@ -36,6 +36,7 @@
 - **健康检查** - 内置SOCKS5端口健康检测
 - **无头模式** - PyQt5 headless运行（QT_QPA_PLATFORM=offscreen）
 - **自动启动** - AUTO_START环境变量支持
+- **开箱即用** - 首次启动自动生成示例配置
 
 ## 📦 安装说明
 
@@ -79,9 +80,9 @@ python main.py
 - Docker Engine 20.10+
 - Docker Compose 2.0+
 
-#### 快速启动
+#### 快速启动（开箱即用）
 ```bash
-# 构建并启动
+# 构建并启动 - 首次启动自动生成示例配置
 docker compose up -d
 
 # 查看状态
@@ -93,6 +94,8 @@ docker compose logs -f
 # 停止服务
 docker compose down
 ```
+
+**首次启动后**，示例配置会保存到 `config/tunnels.json`，可以直接修改使用。
 
 #### 端口说明
 | 端口 | 说明 |

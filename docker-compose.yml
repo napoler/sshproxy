@@ -15,8 +15,8 @@ services:
       # GUI 端口 (可选,仅在非 headless 模式下使用)
       - "20081:8081"
     volumes:
-      # 配置文件挂载
-      - ./config:/app/config:ro
+      # 配置文件挂载（可读写，容器内生成的配置会持久化到宿主机）
+      - ./config:/app/config
       # SSH 密钥挂载 (只读)
       - ~/.ssh:/root/.ssh:ro
       # 持久化数据

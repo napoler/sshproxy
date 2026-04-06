@@ -88,8 +88,8 @@
   "hotPaths": [
     {
       "path": "src/ssh_tunnel.py",
-      "accessCount": 37,
-      "lastAccessed": 1775426437195,
+      "accessCount": 63,
+      "lastAccessed": 1775476158929,
       "type": "file"
     },
     {
@@ -100,14 +100,32 @@
     },
     {
       "path": "task_plan.md",
-      "accessCount": 16,
-      "lastAccessed": 1775426184188,
+      "accessCount": 18,
+      "lastAccessed": 1775476186424,
+      "type": "file"
+    },
+    {
+      "path": "docker-compose.yml",
+      "accessCount": 10,
+      "lastAccessed": 1775474327170,
+      "type": "file"
+    },
+    {
+      "path": "Dockerfile",
+      "accessCount": 9,
+      "lastAccessed": 1775474779035,
+      "type": "file"
+    },
+    {
+      "path": "main.py",
+      "accessCount": 9,
+      "lastAccessed": 1775476191491,
       "type": "file"
     },
     {
       "path": "",
-      "accessCount": 6,
-      "lastAccessed": 1775426689036,
+      "accessCount": 7,
+      "lastAccessed": 1775475767799,
       "type": "directory"
     },
     {
@@ -118,9 +136,15 @@
     },
     {
       "path": "progress.md",
-      "accessCount": 4,
-      "lastAccessed": 1775426183990,
+      "accessCount": 6,
+      "lastAccessed": 1775476136691,
       "type": "file"
+    },
+    {
+      "path": "src",
+      "accessCount": 5,
+      "lastAccessed": 1775475839499,
+      "type": "directory"
     },
     {
       "path": "findings.md",
@@ -129,9 +153,9 @@
       "type": "file"
     },
     {
-      "path": "Dockerfile",
+      "path": "docs/IMPLEMENTATION_PLAN.md",
       "accessCount": 3,
-      "lastAccessed": 1775426674765,
+      "lastAccessed": 1775475772226,
       "type": "file"
     },
     {
@@ -139,18 +163,6 @@
       "accessCount": 2,
       "lastAccessed": 1775426155339,
       "type": "file"
-    },
-    {
-      "path": "docs/IMPLEMENTATION_PLAN.md",
-      "accessCount": 2,
-      "lastAccessed": 1775426155584,
-      "type": "file"
-    },
-    {
-      "path": "src",
-      "accessCount": 2,
-      "lastAccessed": 1775426385558,
-      "type": "directory"
     },
     {
       "path": "docs/PROJECT_OVERVIEW.md",
@@ -177,15 +189,9 @@
       "type": "file"
     },
     {
-      "path": "docker-compose.yml",
+      "path": "src/config_manager.py",
       "accessCount": 1,
-      "lastAccessed": 1775426166783,
-      "type": "file"
-    },
-    {
-      "path": "main.py",
-      "accessCount": 1,
-      "lastAccessed": 1775426194443,
+      "lastAccessed": 1775474946433,
       "type": "file"
     }
   ],

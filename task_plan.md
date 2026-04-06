@@ -38,11 +38,11 @@ Phase 3: Implementation
 - **Status:** ✅ Complete
 
 ### Phase 3: Implementation
-- [ ] 实现 SOCKS5 代理功能
-- [ ] 实现 HTTP CONNECT 代理功能
+- [x] 实现 SOCKS5 代理功能
+- [x] 实现 HTTP CONNECT 代理功能
+- [x] 实现自动重连机制
+- [x] 实现 Docker 部署配置
 - [ ] 实现多重连接池
-- [ ] 实现自动重连机制
-- [ ] 实现 Docker 部署配置
 - [ ] 优化稳定性
 - [ ] 升级 GUI
 - **Status:** in_progress

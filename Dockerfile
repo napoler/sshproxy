@@ -9,7 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libffi-dev \
     libcairo2 \
     libpango-1.0-0 \
-    libgdk-pixbuf2.0-0 \
+    libgdk-pixbuf-xlib-2.0-0 \
     libatk1.0-0 \
     libxcursor1 \
     libxcomposite1 \
@@ -35,7 +35,8 @@ RUN pip install --no-cache-dir -r requirements.txt
 # 复制应用代码
 COPY src/ ./src/
 COPY main.py .
-COPY config/ ./config/ 2>/dev/null || true
+# config 目录可选，如果存在则复制
+RUN if [ -d config ]; then cp -r config ./config/; fi || true
 
 # 设置环境变量 - 无头模式
 ENV QT_QPA_PLATFORM=offscreen

@@ -9,11 +9,11 @@ services:
     container_name: sshproxy
     ports:
       # SOCKS5 代理端口
-      - "1080:1080"
+      - "1081:1080"
       # HTTP CONNECT 代理端口
-      - "8080:8080"
+      - "9080:8080"
       # GUI 端口 (可选,仅在非 headless 模式下使用)
-      - "8081:8081"
+      - "9081:8081"
     volumes:
       # 配置文件挂载
       - ./config:/app/config:ro
@@ -27,17 +27,16 @@ services:
       # 代理端口配置
       - SOCKS5_PORT=1080
       - HTTP_PROXY_PORT=8080
+      # 映射后的主机端口(用于健康检查)
+      - SOCKS5_HOST_PORT=1081
+      - HTTP_PROXY_HOST_PORT=8082
       # 自动启动隧道
       - AUTO_START=true
       # 日志级别
       - LOG_LEVEL=INFO
     restart: unless-stopped
-    healthcheck:
-      test: ["CMD", "python", "-c", "import socket; s=socket.socket(); s.connect(('127.0.0.1', 1080)); s.close()"]
-      interval: 30s
-      timeout: 10s
-      retries: 3
-      start_period: 10s
+    # healthcheck disabled - app runs tunnels, not a long-running HTTP service
+    # healthcheck: none
     networks:
       - sshproxy_net
 

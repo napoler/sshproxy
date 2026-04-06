@@ -13,6 +13,8 @@ import sys
 import os
 import argparse
 import logging
+import signal
+import time
 from pathlib import Path
 
 # 添加src目录到Python路径
@@ -173,21 +175,21 @@ def auto_start_tunnels(config_path: str):
     """自动启动隧道"""
     try:
         from src.ssh_tunnel import TunnelManager, TunnelConfig
-        
+
         config_manager = ConfigManager(config_path)
         tunnels = config_manager.load_tunnels()
-        
+
         auto_tunnels = [t for t in tunnels if t.auto_start]
-        
+
         if not auto_tunnels:
             logger.info("没有配置自动启动的隧道")
-            return
-        
+            return None
+
         logger.info(f"发现 {len(auto_tunnels)} 个自动启动隧道")
-        
+
         manager = TunnelManager()
         success_count = 0
-        
+
         for tunnel_config in auto_tunnels:
             if manager.add_tunnel(tunnel_config):
                 if manager.start_tunnel(tunnel_config.name):
@@ -195,11 +197,13 @@ def auto_start_tunnels(config_path: str):
                     logger.info(f"隧道 '{tunnel_config.name}' 自动启动成功")
                 else:
                     logger.error(f"隧道 '{tunnel_config.name}' 自动启动失败")
-        
+
         logger.info(f"自动启动完成: {success_count}/{len(auto_tunnels)} 个隧道成功")
-        
+        return manager
+
     except Exception as e:
         logger.error(f"自动启动隧道失败: {e}")
+        return None
 
 
 def main():
@@ -234,15 +238,25 @@ def main():
         logger.info("=" * 50)
         
         # 自动启动隧道（如果指定）
+        tunnel_manager = None
         if args.auto_start:
-            auto_start_tunnels(args.config)
-        
+            tunnel_manager = auto_start_tunnels(args.config)
+
         # 启动GUI（除非指定--no-gui）
         if not args.no_gui:
             logger.info("启动GUI界面...")
             gui_main()
         else:
-            logger.info("无GUI模式，程序退出")
+            # 无GUI模式，保持运行
+            logger.info("SSH隧道管理器运行中（无GUI模式），按 Ctrl+C 停止")
+            try:
+                while True:
+                    time.sleep(1)
+            except KeyboardInterrupt:
+                logger.info("收到中断信号，停止所有隧道...")
+                if tunnel_manager:
+                    tunnel_manager.stop_all()
+                sys.exit(0)
         
     except KeyboardInterrupt:
         logger.info("收到中断信号，程序退出")

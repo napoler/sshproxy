@@ -11,7 +11,7 @@ from PyQt5.QtCore import Qt, QTimer, QThread, pyqtSignal
 from PyQt5.QtGui import QIcon, QFont, QColor
 
 from .ssh_tunnel import TunnelManager, TunnelConfig, TunnelStatus, PortChecker, PortInfo, SSHTunnel
-from .config_manager import ConfigManager
+from .config_manager import ConfigManager, DefaultConfigGenerator
 from .config_import_export import ConfigImportDialog, ConfigExportDialog
 from .logger import logger
 
@@ -844,18 +844,80 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.tunnel_manager = TunnelManager()
         self.config_manager = ConfigManager()
-        
+
+        # 首次运行检测和示例配置生成
+        self.default_config_generator = DefaultConfigGenerator(self.config_manager)
+        if self.default_config_generator.create_default_config_if_needed():
+            logger.info("首次运行，已生成示例配置")
+
         # 速度监控相关
         self.tunnel_speeds = {}  # 存储每个隧道的速度信息
         self.speed_update_timer = QTimer()
         self.speed_update_timer.timeout.connect(self.update_tunnel_speeds)
-        
+
         self.init_ui()
         self.load_tunnels()
         self.setup_status_timer()
-        
+
+        # 检查是否首次运行，显示欢迎对话框
+        self.check_first_run()
+
         # 启动速度更新定时器
         self.speed_update_timer.start(2000)  # 每2秒更新一次
+
+    def check_first_run(self):
+        """检查是否首次运行，显示欢迎对话框"""
+        config = self.config_manager.load_config()
+        if config.get("settings", {}).get("first_run", False):
+            self.show_welcome_dialog()
+            # 清除首次运行标记
+            settings = config.get("settings", {})
+            settings.pop("first_run", None)
+            self.config_manager.save_config(config)
+
+    def show_welcome_dialog(self):
+        """显示欢迎对话框"""
+        from PyQt5.QtWidgets import QWizard, QWizardPage, QVBoxLayout, QLabel
+
+        welcome_dialog = QWizard(self)
+        welcome_dialog.setWindowTitle("欢迎使用 SSH 隧道管理器")
+        welcome_dialog.setFixedSize(500, 400)
+
+        # 页面1：欢迎
+        page1 = QWizardPage()
+        page1_layout = QVBoxLayout()
+        page1_layout.addWidget(QLabel("<h2>欢迎使用 SSH 隧道管理器</h2>"))
+        page1_layout.addWidget(QLabel("这是一个强大的 SSH 端口转发管理工具，支持："))
+        page1_layout.addWidget(QLabel("• SOCKS5 代理（支持局域网访问）"))
+        page1_layout.addWidget(QLabel("• HTTP CONNECT 代理"))
+        page1_layout.addWidget(QLabel("• 本地/远程端口转发"))
+        page1_layout.addWidget(QLabel("• 自动重连与连接池"))
+        page1.setLayout(page1_layout)
+        welcome_dialog.addPage(page1)
+
+        # 页面2：快速开始
+        page2 = QWizardPage()
+        page2_layout = QVBoxLayout()
+        page2_layout.addWidget(QLabel("<h3>快速开始</h3>"))
+        page2_layout.addWidget(QLabel("我们已为您生成了示例配置，您可以："))
+        page2_layout.addWidget(QLabel("1. 点击「添加隧道」创建新隧道"))
+        page2_layout.addWidget(QLabel("2. 编辑示例隧道，填入您的 SSH 服务器信息"))
+        page2_layout.addWidget(QLabel("3. 点击「启动隧道」开始使用"))
+        page2.setLayout(page2_layout)
+        welcome_dialog.addPage(page2)
+
+        # 页面3：配置说明
+        page3 = QWizardPage()
+        page3_layout = QVBoxLayout()
+        page3_layout.addWidget(QLabel("<h3>端口说明</h3>"))
+        page3_layout.addWidget(QLabel("Docker 部署默认端口："))
+        page3_layout.addWidget(QLabel("• SOCKS5: 1080 → 2081"))
+        page3_layout.addWidget(QLabel("• HTTP代理: 8080 → 20080"))
+        page3_layout.addWidget(QLabel("• GUI管理: 8081 → 20081"))
+        page3.setLayout(page3_layout)
+        welcome_dialog.addPage(page3)
+
+        welcome_dialog.exec_()
         
     def init_ui(self):
         self.setWindowTitle("SSH隧道管理器")

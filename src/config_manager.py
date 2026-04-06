@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Dict, List, Optional, Any
+from typing import Dict, List, Optional, Any, TYPE_CHECKING
 from .ssh_tunnel import TunnelConfig, TunnelManager
 
 
@@ -191,6 +191,246 @@ class ConfigManager:
         except Exception as e:
             print(f"导入配置失败: {e}")
             return []
+
+
+class DefaultConfigGenerator:
+    """示例配置生成器 - 首次启动时生成示例配置"""
+
+    # Docker环境默认配置
+    DOCKER_DEFAULT_TUNNELS = [
+        {
+            "name": "示例-SOCKS5代理",
+            "ssh_host": "your-ssh-server.com",
+            "ssh_port": 22,
+            "ssh_username": "your-username",
+            "ssh_password": "",
+            "ssh_key_file": "",
+            "local_host": "0.0.0.0",
+            "local_port": 1080,
+            "remote_host": "127.0.0.1",
+            "remote_port": 80,
+            "tunnel_type": "socks5",
+            "socks5_bind_address": "0.0.0.0",
+            "socks5_auth_enabled": False,
+            "socks5_username": "",
+            "socks5_password": "",
+            "max_connections": 5,
+            "auto_reconnect": True,
+            "reconnect_max_retries": 10,
+            "reconnect_base_delay": 1.0,
+            "reconnect_max_delay": 60.0
+        },
+        {
+            "name": "示例-HTTP代理",
+            "ssh_host": "your-ssh-server.com",
+            "ssh_port": 22,
+            "ssh_username": "your-username",
+            "ssh_password": "",
+            "ssh_key_file": "",
+            "local_host": "0.0.0.0",
+            "local_port": 8080,
+            "remote_host": "127.0.0.1",
+            "remote_port": 80,
+            "tunnel_type": "http",
+            "socks5_bind_address": "127.0.0.1",
+            "socks5_auth_enabled": False,
+            "socks5_username": "",
+            "socks5_password": "",
+            "http_proxy_port": 8080,
+            "http_auth_enabled": False,
+            "http_username": "",
+            "http_password": "",
+            "max_connections": 5,
+            "auto_reconnect": True,
+            "reconnect_max_retries": 10,
+            "reconnect_base_delay": 1.0,
+            "reconnect_max_delay": 60.0
+        },
+        {
+            "name": "示例-本地端口转发",
+            "ssh_host": "your-ssh-server.com",
+            "ssh_port": 22,
+            "ssh_username": "your-username",
+            "ssh_password": "",
+            "ssh_key_file": "",
+            "local_host": "127.0.0.1",
+            "local_port": 3306,
+            "remote_host": "127.0.0.1",
+            "remote_port": 3306,
+            "tunnel_type": "local",
+            "socks5_bind_address": "127.0.0.1",
+            "socks5_auth_enabled": False,
+            "socks5_username": "",
+            "socks5_password": "",
+            "max_connections": 5,
+            "auto_reconnect": False,
+            "reconnect_max_retries": 3,
+            "reconnect_base_delay": 1.0,
+            "reconnect_max_delay": 30.0
+        }
+    ]
+
+    # 开发环境默认配置（使用本地端口）
+    DEV_DEFAULT_TUNNELS = [
+        {
+            "name": "开发环境-SOCKS5代理",
+            "ssh_host": "localhost",
+            "ssh_port": 22,
+            "ssh_username": "user",
+            "ssh_password": "",
+            "ssh_key_file": "",
+            "local_host": "127.0.0.1",
+            "local_port": 1080,
+            "remote_host": "127.0.0.1",
+            "remote_port": 80,
+            "tunnel_type": "socks5",
+            "socks5_bind_address": "127.0.0.1",
+            "socks5_auth_enabled": False,
+            "socks5_username": "",
+            "socks5_password": "",
+            "max_connections": 5,
+            "auto_reconnect": False,
+            "reconnect_max_retries": 3,
+            "reconnect_base_delay": 1.0,
+            "reconnect_max_delay": 30.0
+        },
+        {
+            "name": "开发环境-HTTP代理",
+            "ssh_host": "localhost",
+            "ssh_port": 22,
+            "ssh_username": "user",
+            "ssh_password": "",
+            "ssh_key_file": "",
+            "local_host": "127.0.0.1",
+            "local_port": 8080,
+            "remote_host": "127.0.0.1",
+            "remote_port": 80,
+            "tunnel_type": "http",
+            "socks5_bind_address": "127.0.0.1",
+            "socks5_auth_enabled": False,
+            "socks5_username": "",
+            "socks5_password": "",
+            "http_proxy_port": 8080,
+            "http_auth_enabled": False,
+            "http_username": "",
+            "http_password": "",
+            "max_connections": 5,
+            "auto_reconnect": False,
+            "reconnect_max_retries": 3,
+            "reconnect_base_delay": 1.0,
+            "reconnect_max_delay": 30.0
+        }
+    ]
+
+    def __init__(self, config_manager: ConfigManager):
+        self.config_manager = config_manager
+
+    def is_docker_environment(self) -> bool:
+        """检测是否在Docker环境中运行"""
+        # 检查常见的Docker环境变量
+        docker_indicators = [
+            os.environ.get("DOCKER_CONTAINER", ""),
+            os.environ.get("DOCKER_ENV", ""),
+            os.environ.get("DOCKER_IMAGE", ""),
+            os.environ.get("HOSTNAME", ""),  # Docker容器通常有短ID主机名
+        ]
+        # 检查/proc/1/cgroup中是否有docker信息
+        try:
+            with open("/proc/1/cgroup", "r") as f:
+                cgroup_content = f.read()
+                if "docker" in cgroup_content.lower():
+                    return True
+        except:
+            pass
+        return False
+
+    def is_first_run(self) -> bool:
+        """检查是否是首次运行（无配置文件或配置文件为空）"""
+        config_file = self.config_manager.config_file
+        if not os.path.exists(config_file):
+            return True
+        try:
+            with open(config_file, 'r', encoding='utf-8') as f:
+                content = f.read().strip()
+                if not content:
+                    return True
+                import json
+                data = json.loads(content)
+                tunnels = data.get("tunnels", [])
+                # 如果没有隧道配置，认为是首次运行
+                return len(tunnels) == 0
+        except:
+            return True
+
+    def generate_default_config(self) -> Dict[str, Any]:
+        """生成默认配置"""
+        if self.is_docker_environment():
+            default_tunnels = self.DOCKER_DEFAULT_TUNNELS
+        else:
+            default_tunnels = self.DEV_DEFAULT_TUNNELS
+
+        return {
+            "tunnels": default_tunnels,
+            "settings": {
+                "auto_start": False,
+                "minimize_to_tray": True,
+                "check_interval": 5,
+                "window_width": 1000,
+                "window_height": 700,
+                "first_run": True  # 标记首次运行，用于显示欢迎向导
+            }
+        }
+
+    def create_default_config_if_needed(self) -> bool:
+        """如果是首次运行，创建默认配置"""
+        if self.is_first_run():
+            config = self.generate_default_config()
+            return self.config_manager.save_config(config)
+        return False
+
+    def get_sample_configs(self) -> List[Dict[str, Any]]:
+        """获取示例配置列表（用于向导选择）"""
+        all_samples = []
+
+        # SOCKS5示例
+        all_samples.append({
+            "name": "SOCKS5代理",
+            "description": "支持SSH隧道的SOCKS5代理，可用于浏览器或应用代理",
+            "tunnel_type": "socks5",
+            "default_local_port": 1080,
+            "default_bind": "0.0.0.0"
+        })
+
+        # HTTP代理示例
+        all_samples.append({
+            "name": "HTTP代理",
+            "description": "HTTP CONNECT 代理，支持浏览器代理访问",
+            "tunnel_type": "http",
+            "default_local_port": 8080,
+            "default_bind": "127.0.0.1"
+        })
+
+        # 本地端口转发示例
+        all_samples.append({
+            "name": "本地端口转发",
+            "description": "将远程服务器端口转发到本地访问",
+            "tunnel_type": "local",
+            "default_local_port": 3306,
+            "default_remote_port": 3306,
+            "default_bind": "127.0.0.1"
+        })
+
+        # 远程端口转发示例
+        all_samples.append({
+            "name": "远程端口转发",
+            "description": "将本地端口转发到远程服务器",
+            "tunnel_type": "remote",
+            "default_local_port": 8080,
+            "default_remote_port": 80,
+            "default_bind": "127.0.0.1"
+        })
+
+        return all_samples
 
 
 class TunnelGroup:

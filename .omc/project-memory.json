@@ -103,8 +103,32 @@
   "hotPaths": [
     {
       "path": "main.py",
-      "accessCount": 15,
-      "lastAccessed": 1775556239499,
+      "accessCount": 19,
+      "lastAccessed": 1775559193018,
+      "type": "file"
+    },
+    {
+      "path": "src/web_manager.py",
+      "accessCount": 8,
+      "lastAccessed": 1775559264991,
+      "type": "file"
+    },
+    {
+      "path": "docker-compose.yml",
+      "accessCount": 7,
+      "lastAccessed": 1775557000922,
+      "type": "file"
+    },
+    {
+      "path": "",
+      "accessCount": 7,
+      "lastAccessed": 1775558177529,
+      "type": "directory"
+    },
+    {
+      "path": "Dockerfile",
+      "accessCount": 6,
+      "lastAccessed": 1775557167408,
       "type": "file"
     },
     {
@@ -114,45 +138,21 @@
       "type": "file"
     },
     {
-      "path": "docker-compose.yml",
-      "accessCount": 5,
-      "lastAccessed": 1775556264436,
+      "path": "src/ssh_tunnel.py",
+      "accessCount": 4,
+      "lastAccessed": 1775559271422,
       "type": "file"
-    },
-    {
-      "path": "Dockerfile",
-      "accessCount": 5,
-      "lastAccessed": 1775556301214,
-      "type": "file"
-    },
-    {
-      "path": "",
-      "accessCount": 5,
-      "lastAccessed": 1775556306195,
-      "type": "directory"
     },
     {
       "path": "config/tunnels.json",
-      "accessCount": 2,
-      "lastAccessed": 1775553551495,
+      "accessCount": 3,
+      "lastAccessed": 1775556672386,
       "type": "file"
     },
     {
       "path": "src/gui_main.py",
       "accessCount": 2,
       "lastAccessed": 1775555716985,
-      "type": "file"
-    },
-    {
-      "path": "src/ssh_tunnel.py",
-      "accessCount": 2,
-      "lastAccessed": 1775555825796,
-      "type": "file"
-    },
-    {
-      "path": "src/web_manager.py",
-      "accessCount": 2,
-      "lastAccessed": 1775556213823,
       "type": "file"
     },
     {

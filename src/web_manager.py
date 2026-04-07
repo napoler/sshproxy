@@ -568,6 +568,9 @@ def register_routes(app: Flask):
             lines = request.args.get('lines', 100, type=int)
             level = request.args.get('level', 'INFO')
 
+            # 防止无上限读取
+            lines = min(max(1, lines), 10000)
+
             log_dir = os.environ.get("SSHPROXY_LOG_DIR", "logs")
             log_file = os.path.join(log_dir, "sshproxy.log")
 
@@ -593,13 +596,13 @@ def register_routes(app: Flask):
 
             filtered_lines = []
             for line in reversed(all_lines):
+                if len(filtered_lines) >= lines:
+                    break
                 if any(f" - {l} - " in line for l in ['DEBUG', 'INFO', 'WARNING', 'ERROR']):
                     for l, lnum in level_map.items():
                         if l in line and lnum >= min_level:
                             filtered_lines.append(line.strip())
                             break
-                if len(filtered_lines) >= lines:
-                    break
 
             return jsonify({
                 "success": True,

@@ -1,7 +1,7 @@
 {
-  "tool_name": "Bash",
-  "tool_input_preview": "{\"command\":\"pkill -f \\\"ssh.*1080\\\" 2>/dev/null; sleep 2 && ss -tlnp | grep 1080 || echo \\\"Port 1080 is now free\\\"\",\"description\":\"Kill remaining SSH processes and verify port is free\"}",
-  "error": "Exit code 144",
-  "timestamp": "2026-04-07T09:29:52.567Z",
+  "tool_name": "Agent",
+  "tool_input_preview": "{\"description\":\"Phase 1 深度代码分析\",\"prompt\":\"\\n执行 Phase 1 分析阶段，基于以下已读取的文件进行问题识别和分级。\\n\\n## 项目背景\\nSSHProxy - Python SSH 隧道管理器，支持 SOCKS5/HTTP CONNECT 代理、Flask Web 管理界面、Docker 部署。\\n\\n## 已读取的文件（从上下文获取）\\n1. ma...",
+  "error": "Agent type 'code-reviewer' not found. Available agents: general-purpose, statusline-setup, Explore, Plan, claude-code-guide, superpowers:code-reviewer, feature-dev:code-architect, feature-dev:code-explorer, feature-dev:code-reviewer, code-simplifier:code-simplifier, pr-review-toolkit:code-reviewer, pr-review-toolkit:comment-analyzer, pr-review-toolkit:code-simplifier, pr-review-toolkit:pr-test-analyzer, pr-review-toolkit:silent-failure-hunter, pr-review-toolkit:type-design-analyzer, oh-my-claude...",
+  "timestamp": "2026-04-07T10:38:19.853Z",
   "retry_count": 1
 }

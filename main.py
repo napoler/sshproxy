@@ -22,7 +22,7 @@ project_root = Path(__file__).parent
 src_path = project_root / "src"
 sys.path.insert(0, str(src_path))
 
-from src.gui_main import main as gui_main
+# PyQt5 延迟导入，只有在需要 GUI 时才导入
 from src.logger import logger
 from src.config_manager import ConfigManager
 
@@ -115,14 +115,20 @@ def parse_arguments():
     return parser.parse_args()
 
 
-def validate_dependencies():
-    """验证依赖包"""
+def validate_dependencies(check_gui: bool = True):
+    """验证依赖包
+
+    Args:
+        check_gui: 是否检查 GUI 依赖 (PyQt5)
+    """
     required_packages = [
-        ("PyQt5", "PyQt5"),
         ("paramiko", "paramiko"),
         ("psutil", "psutil"),
         ("cryptography", "cryptography")
     ]
+
+    if check_gui:
+        required_packages.append(("PyQt5", "PyQt5"))
     
     missing_packages = []
     
@@ -222,8 +228,8 @@ def main():
         logging.getLogger('sshproxy').setLevel(log_level)
         logger.info(f"日志级别设置为: {logging.getLevelName(log_level)}")
         
-        # 验证依赖
-        if not validate_dependencies():
+        # 验证依赖 (GUI 模式才检查 PyQt5)
+        if not validate_dependencies(check_gui=not args.no_gui):
             sys.exit(1)
         
         # 验证配置文件
@@ -247,6 +253,8 @@ def main():
         # 启动GUI（除非指定--no-gui）
         if not args.no_gui:
             logger.info("启动GUI界面...")
+            # 延迟导入 PyQt5 相关模块
+            from src.gui_main import main as gui_main
             gui_main()
         else:
             # 无GUI模式，保持运行

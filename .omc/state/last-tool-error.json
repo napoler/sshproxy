@@ -1,7 +1,7 @@
 {
   "tool_name": "Bash",
-  "tool_input_preview": "{\"command\":\"docker exec sshproxy ss -tlnp 2>/dev/null || docker exec sshproxy netstat -tlnp 2>/dev/null\",\"description\":\"Check listening ports inside container\"}",
-  "error": "Exit code 127\nOCI runtime exec failed: exec failed: unable to start container process: exec: \"ss\": executable file not found in $PATH\r\nOCI runtime exec failed: exec failed: unable to start container process: exec: \"netstat\": executable file not found in $PATH",
-  "timestamp": "2026-04-06T11:35:24.665Z",
+  "tool_input_preview": "{\"command\":\"pkill -f \\\"ssh.*1080\\\" 2>/dev/null; sleep 2 && ss -tlnp | grep 1080 || echo \\\"Port 1080 is now free\\\"\",\"description\":\"Kill remaining SSH processes and verify port is free\"}",
+  "error": "Exit code 144",
+  "timestamp": "2026-04-07T09:29:52.567Z",
   "retry_count": 1
 }

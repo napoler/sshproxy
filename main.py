@@ -295,7 +295,16 @@ def main():
         # Web管理界面模式
         if args.web_manager:
             start_web_manager(args.web_port, args.config)
-            return
+            # Web管理器在后台线程运行，需要保持主进程活跃
+            logger.info("Web管理界面运行中，按 Ctrl+C 停止")
+            try:
+                while True:
+                    time.sleep(1)
+            except KeyboardInterrupt:
+                logger.info("收到中断信号，停止所有隧道...")
+                if tunnel_manager:
+                    tunnel_manager.stop_all()
+                sys.exit(0)
 
         # 启动GUI（除非指定--no-gui）
         if not args.no_gui:

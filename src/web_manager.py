@@ -32,7 +32,17 @@ def create_app(tunnel_manager=None, config_manager=None) -> Flask:
     global _tunnel_manager, _config_manager
 
     app = Flask(__name__, static_folder='../static', static_url_path='')
-    CORS(app)
+
+    # CORS配置：仅允许配置的来源，防止跨站请求攻击
+    allowed_origins = os.environ.get('SSHPROXY_CORS_ORIGINS', '')
+    if allowed_origins:
+        origins = [o.strip() for o in allowed_origins.split(',') if o.strip()]
+        CORS(app, origins=origins)
+        logger.info(f"CORS已配置，仅允许: {origins}")
+    else:
+        # 无配置时仅允许同源请求（更安全的默认行为）
+        CORS(app, resources={r"/api/*": {"origins": []}})
+        logger.warning("CORS未配置，已禁用跨域请求（仅同源）")
 
     if tunnel_manager:
         _tunnel_manager = tunnel_manager

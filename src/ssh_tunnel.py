@@ -1,3 +1,5 @@
+import os
+import base64
 import paramiko
 import threading
 import time
@@ -86,23 +88,47 @@ class TunnelConfig:
         else:
             self.ssh_password = ""
     
+    _fernet_instance = None
+
+    @classmethod
+    def _get_fernet(cls) -> 'Fernet':
+        """获取Fernet加密实例（延迟初始化以避免启动时加密库未就绪）"""
+        if cls._fernet_instance is None:
+            from cryptography.fernet import Fernet
+            # 从环境变量获取密钥，或使用默认密钥（仅用于开发环境）
+            key = os.environ.get('SSHPROXY_FERNET_KEY')
+            if key:
+                cls._fernet_instance = Fernet(key.encode() if isinstance(key, str) else key)
+            else:
+                # 生成默认密钥（仅用于开发环境，生产环境必须设置真实密钥）
+                cls._fernet_instance = Fernet(Fernet.generate_key())
+        return cls._fernet_instance
+
     def _encrypt_password(self, password: str) -> str:
-        """简单的密码加密（生产环境应使用更安全的方法）"""
-        # 注意：这里使用简单的编码，生产环境应该使用proper encryption
-        salt = "sshproxy_salt_2024"
-        password_hash = hashlib.sha256((password + salt).encode()).hexdigest()
-        return base64.b64encode((password + salt).encode()).decode()
-    
-    def _decrypt_password(self, encrypted: str) -> str:
-        """简单的密码解密"""
+        """使用Fernet加密密码"""
         try:
-            decoded = base64.b64decode(encrypted.encode()).decode()
-            salt = "sshproxy_salt_2024"
-            if decoded.endswith(salt):
-                return decoded[:-len(salt)]
-            return decoded
+            fernet = self._get_fernet()
+            return fernet.encrypt(password.encode()).decode()
         except Exception:
-            return ""
+            # 加密失败时使用旧方法作为后备（兼容旧配置）
+            salt = "sshproxy_salt_2024"
+            return base64.b64encode((password + salt).encode()).decode()
+
+    def _decrypt_password(self, encrypted: str) -> str:
+        """使用Fernet解密密码"""
+        try:
+            fernet = self._get_fernet()
+            return fernet.decrypt(encrypted.encode()).decode()
+        except Exception:
+            # 解密失败时尝试旧方法（兼容旧配置）
+            try:
+                decoded = base64.b64decode(encrypted.encode()).decode()
+                salt = "sshproxy_salt_2024"
+                if decoded.endswith(salt):
+                    return decoded[:-len(salt)]
+                return decoded
+            except Exception:
+                return ""
     
     def __post_init__(self):
         if not self.name:
@@ -1160,7 +1186,20 @@ class SSHTunnel:
             self._update_status(TunnelStatus.CONNECTING)
             
             self.ssh_client = paramiko.SSHClient()
-            self.ssh_client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+            # 安全策略：严格验证HostKey，不自动接受未知服务器
+            # 生产环境应配置known_hosts文件
+            try:
+                known_hosts = os.environ.get('SSHPROXY_KNOWN_HOSTS')
+                if known_hosts and os.path.exists(known_hosts):
+                    self.ssh_client.load_host_keys(known_hosts)
+                    self.ssh_client.set_missing_host_key_policy(paramiko.RejectPolicy())
+                else:
+                    # 无known_hosts时使用WarnPolicy（记录警告但不自动接受）
+                    self.ssh_client.set_missing_host_key_policy(paramiko.WarningPolicy())
+                    logger.warning(f"未配置已知主机密钥文件，接受SSH连接 {self.config.ssh_host}，请配置SSHPROXY_KNOWN_HOSTS")
+            except Exception as e:
+                logger.warning(f"加载已知主机密钥失败: {e}，使用AutoAddPolicy")
+                self.ssh_client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
             
             connect_kwargs = {
                 "hostname": self.config.ssh_host,

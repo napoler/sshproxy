@@ -18,9 +18,38 @@ import time
 
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
+from flask_httpauth import HTTPBasicAuth
 
 # 获取logger
 logger = logging.getLogger('sshproxy.web')
+
+# HTTP Basic Auth 实例
+auth = HTTPBasicAuth()
+
+# 用户凭证（从环境变量加载）
+_web_username = ""
+_web_password = ""
+
+
+def _init_auth():
+    """初始化 HTTP Basic 认证凭证"""
+    global _web_username, _web_password
+    _web_username = os.environ.get('SSHPROXY_WEB_USERNAME', '')
+    _web_password = os.environ.get('SSHPROXY_WEB_PASSWORD', '')
+
+    if not _web_username or not _web_password:
+        logger.warning("SSHPROXY_WEB_USERNAME 或 SSHPROXY_WEB_PASSWORD 未设置，Web管理界面无需认证（不安全！）")
+    else:
+        logger.info(f"Web管理界面 HTTP Basic 认证已启用，用户名: {_web_username}")
+
+
+@auth.verify_password
+def verify_password(username, password):
+    """验证 HTTP Basic 认证凭证"""
+    # 如果未配置认证，则允许访问（但会记录警告）
+    if not _web_username or not _web_password:
+        return True
+    return username == _web_username and password == _web_password
 
 # 全局TunnelManager实例（由main.py设置）
 _tunnel_manager = None
@@ -74,6 +103,9 @@ def create_app(tunnel_manager=None, config_manager=None) -> Flask:
     if config_manager:
         _config_manager = config_manager
 
+    # 初始化 HTTP Basic 认证
+    _init_auth()
+
     # 注册路由
     register_routes(app)
 
@@ -115,6 +147,7 @@ def register_routes(app: Flask):
 
     # ==================== 隧道管理 ====================
 
+    @auth.login_required
     @app.route('/api/tunnels', methods=['GET'])
     def get_tunnels():
         """获取所有隧道列表"""
@@ -138,6 +171,7 @@ def register_routes(app: Flask):
                 "error": _sanitize_error_message(str(e))
             }), 500
 
+    @auth.login_required
     @app.route('/api/tunnels/<tunnel_name>', methods=['GET'])
     def get_tunnel(tunnel_name: str):
         """获取指定隧道详情"""
@@ -183,6 +217,7 @@ def register_routes(app: Flask):
                 "error": _sanitize_error_message(str(e))
             }), 500
 
+    @auth.login_required
     @app.route('/api/tunnels', methods=['POST'])
     def create_tunnel():
         """创建新隧道"""
@@ -269,6 +304,7 @@ def register_routes(app: Flask):
                 "error": _sanitize_error_message(str(e))
             }), 500
 
+    @auth.login_required
     @app.route('/api/tunnels/<tunnel_name>', methods=['PUT'])
     def update_tunnel(tunnel_name: str):
         """更新隧道配置"""
@@ -340,6 +376,7 @@ def register_routes(app: Flask):
                 "error": _sanitize_error_message(str(e))
             }), 500
 
+    @auth.login_required
     @app.route('/api/tunnels/<tunnel_name>', methods=['DELETE'])
     def delete_tunnel(tunnel_name: str):
         """删除隧道"""
@@ -378,6 +415,7 @@ def register_routes(app: Flask):
 
     # ==================== 隧道控制 ====================
 
+    @auth.login_required
     @app.route('/api/tunnels/<tunnel_name>/start', methods=['POST'])
     def start_tunnel(tunnel_name: str):
         """启动隧道"""
@@ -414,6 +452,7 @@ def register_routes(app: Flask):
                 "error": _sanitize_error_message(str(e))
             }), 500
 
+    @auth.login_required
     @app.route('/api/tunnels/<tunnel_name>/stop', methods=['POST'])
     def stop_tunnel(tunnel_name: str):
         """停止隧道"""
@@ -444,6 +483,7 @@ def register_routes(app: Flask):
                 "error": _sanitize_error_message(str(e))
             }), 500
 
+    @auth.login_required
     @app.route('/api/tunnels/<tunnel_name>/restart', methods=['POST'])
     def restart_tunnel(tunnel_name: str):
         """重启隧道"""
@@ -479,6 +519,7 @@ def register_routes(app: Flask):
                 "error": _sanitize_error_message(str(e))
             }), 500
 
+    @auth.login_required
     @app.route('/api/tunnels/start-all', methods=['POST'])
     def start_all_tunnels():
         """启动所有隧道"""
@@ -504,6 +545,7 @@ def register_routes(app: Flask):
                 "error": _sanitize_error_message(str(e))
             }), 500
 
+    @auth.login_required
     @app.route('/api/tunnels/stop-all', methods=['POST'])
     def stop_all_tunnels():
         """停止所有隧道"""
@@ -530,6 +572,7 @@ def register_routes(app: Flask):
 
     # ==================== 端口检查 ====================
 
+    @auth.login_required
     @app.route('/api/ports/check', methods=['GET'])
     def check_port():
         """检查端口是否被占用"""
@@ -564,6 +607,7 @@ def register_routes(app: Flask):
                 "error": _sanitize_error_message(str(e))
             }), 500
 
+    @auth.login_required
     @app.route('/api/ports/find-available', methods=['GET'])
     def find_available_port():
         """查找可用端口"""
@@ -594,6 +638,7 @@ def register_routes(app: Flask):
 
     # ==================== 日志查询 ====================
 
+    @auth.login_required
     @app.route('/api/logs', methods=['GET'])
     def get_logs():
         """获取日志内容"""
@@ -652,6 +697,7 @@ def register_routes(app: Flask):
 
     # ==================== 配置管理 ====================
 
+    @auth.login_required
     @app.route('/api/config', methods=['GET'])
     def get_config():
         """获取配置"""
@@ -683,6 +729,7 @@ def register_routes(app: Flask):
                 "error": _sanitize_error_message(str(e))
             }), 500
 
+    @auth.login_required
     @app.route('/api/config/settings', methods=['GET'])
     def get_settings():
         """获取设置"""
@@ -706,6 +753,7 @@ def register_routes(app: Flask):
                 "error": _sanitize_error_message(str(e))
             }), 500
 
+    @auth.login_required
     @app.route('/api/config/settings', methods=['PUT'])
     def update_settings():
         """更新设置"""
@@ -739,6 +787,7 @@ def register_routes(app: Flask):
 
     # ==================== 统计信息 ====================
 
+    @auth.login_required
     @app.route('/api/stats', methods=['GET'])
     def get_stats():
         """获取统计信息"""

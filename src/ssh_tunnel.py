@@ -12,12 +12,70 @@ import select
 import hashlib
 import base64
 import logging
+import ipaddress
 from typing import Dict, List, Optional, Callable, Tuple
 from dataclasses import dataclass
 from enum import Enum
 
 # 获取logger
 logger = logging.getLogger('sshproxy')
+
+
+def _check_ip_access(client_ip: str, allowed_clients: str) -> bool:
+    """检查客户端IP是否在允许列表中
+
+    Args:
+        client_ip: 客户端IP地址
+        allowed_clients: 允许的客户端列表，逗号分隔，支持:
+            - 具体IP: 192.168.1.100
+            - CIDR: 192.168.1.0/24
+            - 域名: localhost
+            - 空字符串: 表示允许所有
+
+    Returns:
+        True表示允许访问，False表示拒绝
+    """
+    if not allowed_clients:
+        # 空配置表示允许所有
+        return True
+
+    try:
+        client = ipaddress.ip_address(client_ip)
+
+        for entry in allowed_clients.split(','):
+            entry = entry.strip()
+            if not entry:
+                continue
+
+            # 检查是否是CIDR notation
+            if '/' in entry:
+                try:
+                    network = ipaddress.ip_network(entry, strict=False)
+                    if client in network:
+                        return True
+                except ValueError:
+                    continue
+            else:
+                # 检查是否是域名
+                if entry.lower() == 'localhost':
+                    if client_ip in ('127.0.0.1', '::1'):
+                        return True
+                else:
+                    # 比较具体IP
+                    try:
+                        if client == ipaddress.ip_address(entry):
+                            return True
+                    except ValueError:
+                        continue
+
+        # 不在允许列表中
+        logger.warning(f"IP访问控制: 拒绝 {client_ip}，不在允许列表中")
+        return False
+
+    except ValueError as e:
+        logger.warning(f"IP访问控制: 无法解析客户端IP {client_ip}: {e}")
+        # 无法解析时拒绝访问（安全优先）
+        return False
 
 
 class TunnelStatus(Enum):
@@ -248,7 +306,8 @@ class SOCKS5Server:
         ssh_transport: paramiko.Transport,
         auth_enabled: bool = False,
         username: str = "",
-        password: str = ""
+        password: str = "",
+        allowed_clients: str = ""
     ):
         """
         初始化 SOCKS5 代理服务器
@@ -260,6 +319,7 @@ class SOCKS5Server:
             auth_enabled: 是否启用用户名密码认证
             username: 认证用户名
             password: 认证密码
+            allowed_clients: 允许的客户端IP列表，逗号分隔，支持CIDR
         """
         self.local_address = local_address
         self.local_port = local_port
@@ -267,6 +327,7 @@ class SOCKS5Server:
         self.auth_enabled = auth_enabled
         self.username = username
         self.password = password
+        self.allowed_clients = allowed_clients
         self.server_socket = None
         self.stop_event = threading.Event()
         self.client_threads = []
@@ -354,6 +415,12 @@ class SOCKS5Server:
         """处理客户端连接"""
         ssh_channel = None
         try:
+            # IP访问控制检查
+            client_ip = client_address[0]
+            if not _check_ip_access(client_ip, self.allowed_clients):
+                logger.warning(f"SOCKS5: 拒绝来自 {client_ip} 的连接，不在允许列表中")
+                return
+
             # SOCKS5握手
             if not self._socks5_handshake(client_socket):
                 return
@@ -638,7 +705,8 @@ class HTTPProxyServer:
         ssh_transport: paramiko.Transport,
         auth_enabled: bool = False,
         username: str = "",
-        password: str = ""
+        password: str = "",
+        allowed_clients: str = ""
     ):
         """
         初始化 HTTP 代理服务器
@@ -650,6 +718,7 @@ class HTTPProxyServer:
             auth_enabled: 是否启用 Basic 认证
             username: Basic 认证用户名
             password: Basic 认证密码
+            allowed_clients: 允许的客户端IP列表，逗号分隔，支持CIDR
         """
         self.local_address = local_address
         self.local_port = local_port
@@ -657,6 +726,7 @@ class HTTPProxyServer:
         self.auth_enabled = auth_enabled
         self.username = username
         self.password = password
+        self.allowed_clients = allowed_clients
         self.server_socket: Optional[socket.socket] = None
         self.stop_event = threading.Event()
         self.client_threads: List[threading.Thread] = []
@@ -746,6 +816,12 @@ class HTTPProxyServer:
         """处理客户端连接"""
         ssh_channel = None
         try:
+            # IP访问控制检查
+            client_ip = client_address[0]
+            if not _check_ip_access(client_ip, self.allowed_clients):
+                logger.warning(f"HTTP代理: 拒绝来自 {client_ip} 的连接，不在允许列表中")
+                return
+
             # 处理 HTTP CONNECT 请求
             target_host, target_port, auth_ok = self._handle_http_connect(client_socket)
             if not auth_ok:
@@ -1267,6 +1343,9 @@ class SSHTunnel:
             return False
         
         try:
+            # 获取允许的客户端IP列表
+            allowed_clients = os.environ.get('SSHPROXY_ALLOWED_CLIENTS', '')
+
             if self.config.tunnel_type == "socks5":
                 # 启动SOCKS5代理服务器
                 self.socks5_server = SOCKS5Server(
@@ -1275,7 +1354,8 @@ class SSHTunnel:
                     self.transport,
                     auth_enabled=self.config.http_auth_enabled,
                     username=self.config.http_username,
-                    password=self.config.http_password
+                    password=self.config.http_password,
+                    allowed_clients=allowed_clients
                 )
                 self.socks5_server.start()
             elif self.config.tunnel_type == "http":
@@ -1286,7 +1366,8 @@ class SSHTunnel:
                     self.transport,
                     auth_enabled=self.config.http_auth_enabled,
                     username=self.config.http_username,
-                    password=self.config.http_password
+                    password=self.config.http_password,
+                    allowed_clients=allowed_clients
                 )
                 self.http_proxy_server.start()
             else:

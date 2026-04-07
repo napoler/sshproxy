@@ -8,12 +8,11 @@ services:
       dockerfile: Dockerfile
     container_name: sshproxy
     ports:
-      # host 模式下端口直接映射到主机 (不再有 Docker NAT 转发问题)
       # SOCKS5 代理端口
       - "1080:1080"
       # HTTP CONNECT 代理端口
       - "8080:8080"
-      # GUI 端口 (可选)
+      # Web 管理界面端口
       - "8081:8081"
     volumes:
       # 配置文件挂载（可读写，容器内生成的配置会持久化到宿主机）
@@ -33,10 +32,27 @@ services:
       - HTTP_PROXY_HOST_PORT=8082
       # 日志级别
       - LOG_LEVEL=DEBUG
+      # HTTP Basic 认证 (Web管理界面)
+      - SSHPROXY_WEB_USERNAME=${SSHPROXY_WEB_USERNAME:-admin}
+      - SSHPROXY_WEB_PASSWORD=${SSHPROXY_WEB_PASSWORD:-}
+      # Fernet 加密密钥 (生产环境必须设置)
+      - SSHPROXY_FERNET_KEY=${SSHPROXY_FERNET_KEY:-}
+      # IP访问控制 (支持CIDR，如 192.168.1.0/24,10.0.0.100)
+      - SSHPROXY_ALLOWED_CLIENTS=${SSHPROXY_ALLOWED_CLIENTS:-}
+      # CORS配置 (如需跨域访问)
+      - SSHPROXY_CORS_ORIGINS=${SSHPROXY_CORS_ORIGINS:-}
     command: ["python", "main.py", "--web-manager", "--web-port", "8081", "--auto-start"]
     restart: unless-stopped
-    # 使用 host 网络模式直接暴露端口，绕过 Docker NAT 问题
-    network_mode: host
+    # 使用 bridge 网络模式，支持局域网访问和 IP 控制
+    networks:
+      - sshproxy_network
+
+networks:
+  sshproxy_network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
 
 volumes:
   sshproxy_data:

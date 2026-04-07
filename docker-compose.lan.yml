@@ -1,0 +1,147 @@
+# SSHProxy Docker Compose - 局域网部署配置
+# 适用于家庭网络、企业内网等局域网环境
+#
+# 使用方式:
+#   1. 复制到 docker-compose.yml 或使用 -f 参数指定
+#   2. 修改 SSHPROXY_WEB_PASSWORD 和 SSHPROXY_FERNET_KEY
+#   3. 根据需要修改 SSHPROXY_ALLOWED_CLIENTS (允许的客户端IP)
+#   4. docker-compose up -d
+
+services:
+  sshproxy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sshproxy_lan
+    ports:
+      # SOCKS5 代理端口 (局域网内常用 1080)
+      - "1080:1080"
+      # HTTP CONNECT 代理端口 (局域网内常用 8080)
+      - "8080:8080"
+      # Web 管理界面端口
+      - "8081:8081"
+    volumes:
+      # 配置文件挂载
+      - ./config:/app/config
+      # SSH 密钥挂载 (只读)
+      - ~/.ssh:/root/.ssh:ro
+      # 持久化数据
+      - sshproxy_data:/app/data
+    environment:
+      # 无头模式
+      - QT_QPA_PLATFORM=offscreen
+      # 代理端口配置
+      - SOCKS5_PORT=1080
+      - HTTP_PROXY_PORT=8080
+      # 映射后的主机端口
+      - SOCKS5_HOST_PORT=1081
+      - HTTP_PROXY_HOST_PORT=8082
+      # 日志级别 (生产环境建议 INFO)
+      - LOG_LEVEL=INFO
+      # Web管理界面认证 (必须修改！)
+      - SSHPROXY_WEB_USERNAME=admin
+      - SSHPROXY_WEB_PASSWORD=changeme123
+      # Fernet 加密密钥 (必须修改！)
+      # 生成方式: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+      - SSHPROXY_FERNET_KEY=your-fernet-key-here
+      # IP访问控制 (留空则允许所有IP访问)
+      # 格式: CIDR列表，逗号分隔，如 "192.168.1.0/24,10.0.0.0/8"
+      # 注意: Docker容器内看到的客户端IP是容器网络内的IP
+      #       如需正确获取客户端真实IP，需要在路由器做端口映射时使用 X-Forwarded-For
+      - SSHPROXY_ALLOWED_CLIENTS=
+      # CORS配置 (如需跨域访问Web管理界面)
+      # 格式: 逗号分隔的域名列表，如 "http://192.168.1.100,http://localhost"
+      - SSHPROXY_CORS_ORIGINS=
+    command: ["python", "main.py", "--web-manager", "--web-port", "8081", "--auto-start"]
+    restart: unless-stopped
+    # 局域网使用 bridge 网络，容器可从宿主机和其他容器访问
+    networks:
+      - sshproxy_lan_network
+
+networks:
+  sshproxy_lan_network:
+    driver: bridge
+    ipam:
+      config:
+        # 局域网网段 (根据实际网络调整)
+        - subnet: 172.30.0.0/16
+
+volumes:
+  sshproxy_data:
+    driver: local
+
+# ============================================================
+# 快速使用指南
+# ============================================================
+#
+# 1. 基础启动:
+#    docker-compose -f docker-compose.lan.yml up -d
+#
+# 2. 查看日志:
+#    docker-compose -f docker-compose.lan.yml logs -f
+#
+# 3. 停止服务:
+#    docker-compose -f docker-compose.lan.yml down
+#
+# 4. 完全清除 (包括数据):
+#    docker-compose -f docker-compose.lan.yml down -v
+#
+# ============================================================
+# 局域网使用场景
+# ============================================================
+#
+# 场景1: 家庭网络 (192.168.x.x)
+# ----------------------------------
+# 假设路由器分配给设备的IP是 192.168.1.100
+#
+# 1. 修改本文件中的 subnet 为 192.168.1.0/24 (可选，默认已配置)
+# 2. 启动服务
+# 3. 其他设备可通过以下地址访问:
+#    - Web管理界面: http://192.168.1.100:8081
+#    - SOCKS5代理: 192.168.1.100:1080
+#    - HTTP代理:    192.168.1.100:8080
+#
+# 场景2: 企业内网 (10.x.x.x)
+# ----------------------------------
+# 假设内网网段是 10.0.0.0/8
+#
+# 1. 修改 subnet 为 10.0.0.0/16 (或保持默认 172.30.0.0/16)
+# 2. 启动服务
+# 3. 其他设备可通过以下地址访问:
+#    - Web管理界面: http://10.x.x.x:8081
+#    - SOCKS5代理: 10.x.x.x:1080
+#    - HTTP代理:    10.x.x.x:8080
+#
+# 场景3: 直接暴露给局域网 (无 Nginx 反向代理)
+# ----------------------------------
+# 如果不需要Nginx反向代理，直接使用本配置
+# Web管理界面将使用 HTTP Basic 认证
+#
+# 浏览器配置代理示例:
+#   SOCKS5代理: 192.168.1.100:1080
+#   HTTP代理:   192.168.1.100:8080
+#
+# ============================================================
+# 安全建议
+# ============================================================
+#
+# 1. 修改默认密码:
+#    - SSHPROXY_WEB_PASSWORD 必须修改为强密码
+#
+# 2. 使用 Fernet 加密:
+#    - SSHPROXY_FERNET_KEY 必须修改为有效的 Fernet 密钥
+#    - 生成: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+#
+# 3. 启用 IP 访问控制:
+#    - 设置 SSHPROXY_ALLOWED_CLIENTS 限制可访问的客户端
+#    - 例如: "192.168.1.0/24" 只允许同局域网段访问
+#
+# 4. 考虑使用 Nginx + HTTPS:
+#    - 生产环境建议使用 Nginx 反向代理 (见 docs/nginx-sshproxy.conf)
+#    - HTTPS 可以加密通信内容，防止密码和数据被窃取
+#
+# 5. 防火墙配置:
+#    - 只开放需要的端口 (1080, 8080, 8081)
+#    - 建议使用防火墙规则限制只有内网设备可以访问
+#
+# ============================================================

@@ -1,0 +1,196 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1775552718861,
+  "projectRoot": "/mnt/data/dev/sshproxy",
+  "techStack": {
+    "languages": [
+      {
+        "name": "Python",
+        "version": null,
+        "confidence": "high",
+        "markers": [
+          "requirements.txt"
+        ]
+      }
+    ],
+    "frameworks": [],
+    "packageManager": "pip",
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": null,
+    "testCommand": null,
+    "lintCommand": null,
+    "devCommand": null,
+    "scripts": {}
+  },
+  "conventions": {
+    "namingStyle": "snake_case",
+    "importStyle": null,
+    "testPattern": null,
+    "fileOrganization": null
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [
+      "docs",
+      "src"
+    ],
+    "gitBranches": {
+      "defaultBranch": "main",
+      "branchingStrategy": null
+    }
+  },
+  "customNotes": [],
+  "directoryMap": {
+    "__pycache__": {
+      "path": "__pycache__",
+      "purpose": null,
+      "fileCount": 9,
+      "lastAccessed": 1775552718831,
+      "keyFiles": [
+        "test_bug_fixes.cpython-313-pytest-9.0.2.pyc",
+        "test_fix.cpython-313-pytest-9.0.2.pyc",
+        "test_network_fix.cpython-313-pytest-9.0.2.pyc",
+        "test_permission_fix.cpython-313-pytest-9.0.2.pyc",
+        "test_safe_start.cpython-313-pytest-9.0.2.pyc"
+      ]
+    },
+    "config": {
+      "path": "config",
+      "purpose": "Configuration files",
+      "fileCount": 2,
+      "lastAccessed": 1775552718834,
+      "keyFiles": [
+        "tunnels.json"
+      ]
+    },
+    "debian": {
+      "path": "debian",
+      "purpose": null,
+      "fileCount": 0,
+      "lastAccessed": 1775552718842,
+      "keyFiles": []
+    },
+    "docs": {
+      "path": "docs",
+      "purpose": "Documentation",
+      "fileCount": 6,
+      "lastAccessed": 1775552718844,
+      "keyFiles": [
+        "API_REFERENCE.md",
+        "DEVELOPMENT.md",
+        "DEVELOPMENT_DETAILED.md",
+        "IMPLEMENTATION_PLAN.md",
+        "PROJECT_OVERVIEW.md"
+      ]
+    },
+    "src": {
+      "path": "src",
+      "purpose": "Source code",
+      "fileCount": 10,
+      "lastAccessed": 1775552718848,
+      "keyFiles": [
+        "__init__.py",
+        "config_import_export.py",
+        "config_manager.py",
+        "error_handler.py",
+        "gui_main.py"
+      ]
+    }
+  },
+  "hotPaths": [
+    {
+      "path": "src/ssh_tunnel.py",
+      "accessCount": 89,
+      "lastAccessed": 1775578046520,
+      "type": "file"
+    },
+    {
+      "path": "src/web_manager.py",
+      "accessCount": 60,
+      "lastAccessed": 1775575735860,
+      "type": "file"
+    },
+    {
+      "path": "src/gui_main.py",
+      "accessCount": 41,
+      "lastAccessed": 1775576033980,
+      "type": "file"
+    },
+    {
+      "path": "main.py",
+      "accessCount": 19,
+      "lastAccessed": 1775559193018,
+      "type": "file"
+    },
+    {
+      "path": "",
+      "accessCount": 11,
+      "lastAccessed": 1775560091497,
+      "type": "directory"
+    },
+    {
+      "path": "docker-compose.yml",
+      "accessCount": 11,
+      "lastAccessed": 1775568649577,
+      "type": "file"
+    },
+    {
+      "path": "Dockerfile",
+      "accessCount": 7,
+      "lastAccessed": 1775568083481,
+      "type": "file"
+    },
+    {
+      "path": "src",
+      "accessCount": 6,
+      "lastAccessed": 1775575817880,
+      "type": "directory"
+    },
+    {
+      "path": "requirements.txt",
+      "accessCount": 5,
+      "lastAccessed": 1775556165830,
+      "type": "file"
+    },
+    {
+      "path": "docker-compose.lan.yml",
+      "accessCount": 5,
+      "lastAccessed": 1775570333152,
+      "type": "file"
+    },
+    {
+      "path": "config/tunnels.json",
+      "accessCount": 3,
+      "lastAccessed": 1775556672386,
+      "type": "file"
+    },
+    {
+      "path": "src/config_manager.py",
+      "accessCount": 3,
+      "lastAccessed": 1775575822338,
+      "type": "file"
+    },
+    {
+      "path": "static/index.html",
+      "accessCount": 1,
+      "lastAccessed": 1775556079846,
+      "type": "file"
+    },
+    {
+      "path": "docs/LAN_DEPLOYMENT_SPEC.md",
+      "accessCount": 1,
+      "lastAccessed": 1775568137223,
+      "type": "file"
+    },
+    {
+      "path": "docs/nginx-sshproxy.conf",
+      "accessCount": 1,
+      "lastAccessed": 1775568694322,
+      "type": "file"
+    }
+  ],
+  "userDirectives": []
+}

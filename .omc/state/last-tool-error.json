@@ -1,7 +1,7 @@
 {
   "tool_name": "Bash",
-  "tool_input_preview": "{\"command\":\"SSHPROXY_FERNET_KEY=\\\"7MMAQ0_iwOgohis26QFFRlQIudcXtBCew6Z-ktlaD0k=\\\" SSHPROXY_WEB_PASSWORD=\\\"test123\\\" docker compose -f docker-compose.lan.yml up -d 2>&1\",\"timeout\":180000,\"description\":\"...",
-  "error": "Exit code 1\n Network sshproxy_sshproxy_lan_network Creating \n Network sshproxy_sshproxy_lan_network Created \n Container sshproxy_lan Creating \n Container sshproxy_lan Created \n Container sshproxy_lan Starting \nError response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint sshproxy_lan (7d52e2195a70b6157b892c0d345cb5c77174d3fabb575795da1c6ffbe3abdc72): failed to bind host port 0.0.0.0:8080/tcp: address already in use",
-  "timestamp": "2026-04-07T13:54:30.343Z",
-  "retry_count": 1
+  "tool_input_preview": "{\"command\":\"python -c \\\"\\nfrom src.ssh_tunnel import TunnelConfig\\n# 验证新字段存在\\nconfig = TunnelConfig(\\n    name='test',\\n    ssh_host='127.0.0.1',\\n    ssh_username='user',\\n    local_port=8080,\\n    h...",
+  "error": "Exit code 1\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    config = TunnelConfig(\n        name='test',\n    ...<10 lines>...\n        ha_bind_local_address='0.0.0.0'\n    )\n  File \"<string>\", line 42, in __init__\n  File \"/mnt/data/dev/sshproxy/src/ssh_tunnel.py\", line 215, in __post_init__\n    raise ValueError(\"远程端口必须在1-65535范围内\")\nValueError: 远程端口必须在1-65535范围内",
+  "timestamp": "2026-04-07T15:36:43.086Z",
+  "retry_count": 2
 }

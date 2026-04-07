@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"python -c \\\"from src.ssh_tunnel import TunnelConfig, SSHTunnel; c = TunnelConfig(name='test', ssh_host='localhost', ssh_username='user'); t = SSHTunnel(c); print(f'health_check_interval: {...",
+  "error": "Exit code 1\nTraceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n    from src.ssh_tunnel import TunnelConfig, SSHTunnel; c = TunnelConfig(name='test', ssh_host='localhost', ssh_username='user'); t = SSHTunnel(c); print(f'health_check_interval: {t.health_check_interval}')\n                                                            ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"<string>\", line 42, in __init__\n  File \"/mnt/data/dev/sshproxy/src/ssh...",
+  "timestamp": "2026-04-07T16:08:02.120Z",
+  "retry_count": 1
+}

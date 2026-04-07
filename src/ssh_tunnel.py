@@ -1262,7 +1262,7 @@ class SSHTunnel:
         self.socks5_server = None
         self.http_proxy_server = None
         self.health_check_enabled: bool = False
-        self.health_check_interval: int = 30
+        self.health_check_interval: int = config.health_check_interval
         self.last_heartbeat: float = time.time()
         self.health_check_thread: Optional[threading.Thread] = None
         self.reconnect_manager: Optional[ReconnectManager] = None
@@ -1314,7 +1314,11 @@ class SSHTunnel:
             
             if not self.transport:
                 raise Exception("无法获取SSH传输通道")
-                
+
+            # 设置keepalive保活
+            if self.config.keepalive_interval > 0:
+                self.transport.set_keepalive(self.config.keepalive_interval)
+
             return True
             
         except Exception as e:

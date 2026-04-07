@@ -14,10 +14,10 @@ services:
       dockerfile: Dockerfile
     container_name: sshproxy_lan
     ports:
-      # SOCKS5 代理端口 (局域网内常用 1080)
+      # SOCKS5 代理端口
       - "1080:1080"
-      # HTTP CONNECT 代理端口 (局域网内常用 8080)
-      - "8080:8080"
+      # HTTP CONNECT 代理端口 (使用 8888 避免常见端口冲突)
+      - "8888:8080"
       # Web 管理界面端口
       - "8081:8081"
     volumes:
@@ -35,7 +35,7 @@ services:
       - HTTP_PROXY_PORT=8080
       # 映射后的主机端口
       - SOCKS5_HOST_PORT=1081
-      - HTTP_PROXY_HOST_PORT=8082
+      - HTTP_PROXY_HOST_PORT=8888
       # 日志级别 (生产环境建议 INFO)
       - LOG_LEVEL=INFO
       # Web管理界面认证 (必须修改！)

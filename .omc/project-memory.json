@@ -103,14 +103,14 @@
   "hotPaths": [
     {
       "path": "src/ssh_tunnel.py",
-      "accessCount": 88,
-      "lastAccessed": 1775578035112,
+      "accessCount": 90,
+      "lastAccessed": 1775578724071,
       "type": "file"
     },
     {
       "path": "src/web_manager.py",
-      "accessCount": 60,
-      "lastAccessed": 1775575735860,
+      "accessCount": 63,
+      "lastAccessed": 1775580833856,
       "type": "file"
     },
     {
@@ -129,6 +129,12 @@
       "path": "docker-compose.yml",
       "accessCount": 15,
       "lastAccessed": 1775578341703,
+      "type": "file"
+    },
+    {
+      "path": "static/index.html",
+      "accessCount": 12,
+      "lastAccessed": 1775580935735,
       "type": "file"
     },
     {
@@ -151,8 +157,8 @@
     },
     {
       "path": "src",
-      "accessCount": 6,
-      "lastAccessed": 1775575817880,
+      "accessCount": 7,
+      "lastAccessed": 1775580807725,
       "type": "directory"
     },
     {
@@ -171,12 +177,6 @@
       "path": "src/config_manager.py",
       "accessCount": 3,
       "lastAccessed": 1775575822338,
-      "type": "file"
-    },
-    {
-      "path": "static/index.html",
-      "accessCount": 1,
-      "lastAccessed": 1775556079846,
       "type": "file"
     },
     {

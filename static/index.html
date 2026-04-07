@@ -485,6 +485,20 @@
                         <option value="true">启用</option>
                     </select>
                 </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>SSH超时 (秒)</label>
+                        <input type="number" id="sshTimeout" value="10" min="1" max="300" placeholder="10">
+                    </div>
+                    <div class="form-group">
+                        <label>Keepalive间隔 (秒)</label>
+                        <input type="number" id="keepaliveInterval" value="10" min="0" max="3600" placeholder="0表示禁用">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>健康检查间隔 (秒)</label>
+                    <input type="number" id="healthCheckInterval" value="30" min="5" max="600" placeholder="30">
+                </div>
                 <div style="display:flex;gap:10px;margin-top:20px;">
                     <button type="submit" class="btn btn-primary" style="flex:1;">保存</button>
                     <button type="button" class="btn btn-secondary" onclick="closeModal()" style="flex:1;">取消</button>
@@ -689,6 +703,9 @@
             document.getElementById('tunnelType').value = t.config.tunnel_type;
             document.getElementById('autoStart').value = t.config.auto_start.toString();
             document.getElementById('autoReconnect').value = t.config.auto_reconnect.toString();
+            document.getElementById('sshTimeout').value = t.config.ssh_timeout || 10;
+            document.getElementById('keepaliveInterval').value = t.config.keepalive_interval || 10;
+            document.getElementById('healthCheckInterval').value = t.config.health_check_interval || 30;
             document.getElementById('sshPassword').value = '';
             document.getElementById('modalMessage').innerHTML = '';
             document.getElementById('tunnelModal').classList.add('active');
@@ -721,7 +738,10 @@
                 remote_port: parseInt(document.getElementById('remotePort').value),
                 tunnel_type: document.getElementById('tunnelType').value,
                 auto_start: document.getElementById('autoStart').value === 'true',
-                auto_reconnect: document.getElementById('autoReconnect').value === 'true'
+                auto_reconnect: document.getElementById('autoReconnect').value === 'true',
+                ssh_timeout: parseInt(document.getElementById('sshTimeout').value) || 10,
+                keepalive_interval: parseInt(document.getElementById('keepaliveInterval').value) || 0,
+                health_check_interval: parseInt(document.getElementById('healthCheckInterval').value) || 30
             };
 
             try {

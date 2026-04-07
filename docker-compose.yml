@@ -31,10 +31,9 @@ services:
       # 映射后的主机端口(用于健康检查)
       - SOCKS5_HOST_PORT=1081
       - HTTP_PROXY_HOST_PORT=8082
-      # 自动启动隧道
-      - AUTO_START=true
       # 日志级别
       - LOG_LEVEL=DEBUG
+    command: ["--web-manager", "--web-port", "8081", "--auto-start"]
     restart: unless-stopped
     # 使用 host 网络模式直接暴露端口，绕过 Docker NAT 问题
     network_mode: host

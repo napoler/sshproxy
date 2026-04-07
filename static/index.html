@@ -1,0 +1,807 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SSHProxy 管理界面</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h1 {
+            color: #333;
+            font-size: 24px;
+        }
+        .header .status {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        .stat-box {
+            text-align: center;
+            padding: 10px 20px;
+            border-radius: 8px;
+            background: #f8f9fa;
+        }
+        .stat-box .number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        .stat-box .label {
+            font-size: 12px;
+            color: #666;
+        }
+        .stat-box.connected .number { color: #10b981; }
+        .stat-box.error .number { color: #ef4444; }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid #eee;
+        }
+        .card-header h2 {
+            font-size: 18px;
+            color: #333;
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+        .btn-primary:hover { background: #5a6fd6; }
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+        .btn-success:hover { background: #0d9668; }
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-warning {
+            background: #f59e0b;
+            color: white;
+        }
+        .btn-warning:hover { background: #d97706; }
+        .btn-secondary {
+            background: #6b7280;
+            color: white;
+        }
+        .btn-secondary:hover { background: #4b5563; }
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .status-connected {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        .status-stopped {
+            background: #e5e7eb;
+            color: #374151;
+        }
+        .status-connecting {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .status-error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal.active {
+            display: flex;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            width: 500px;
+            max-width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+        .modal-header h3 {
+            font-size: 20px;
+        }
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #666;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #333;
+        }
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab {
+            padding: 10px 20px;
+            border: none;
+            background: #e5e7eb;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+        .tab.active {
+            background: #667eea;
+            color: white;
+        }
+        .tab:hover:not(.active) {
+            background: #d1d5db;
+        }
+
+        .log-container {
+            background: #1f2937;
+            color: #e5e7eb;
+            border-radius: 8px;
+            padding: 15px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 13px;
+        }
+        .log-line {
+            padding: 3px 0;
+            border-bottom: 1px solid #374151;
+        }
+        .log-error { color: #ef4444; }
+        .log-warning { color: #f59e0b; }
+        .log-info { color: #60a5fa; }
+        .log-debug { color: #9ca3af; }
+
+        .refresh-info {
+            font-size: 12px;
+            color: #666;
+            text-align: right;
+            margin-top: 10px;
+        }
+
+        .error-msg {
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+        .success-msg {
+            background: #d1fae5;
+            color: #065f46;
+            padding: 10px;
+            border-radius: 6px;
+            margin-bottom: 15px;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .connecting {
+            animation: pulse 1.5s infinite;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ SSHProxy 管理界面</h1>
+            <div class="status">
+                <div class="stat-box">
+                    <div class="number" id="totalCount">0</div>
+                    <div class="label">总隧道数</div>
+                </div>
+                <div class="stat-box connected">
+                    <div class="number" id="connectedCount">0</div>
+                    <div class="label">已连接</div>
+                </div>
+                <div class="stat-box">
+                    <div class="number" id="stoppedCount">0</div>
+                    <div class="label">已停止</div>
+                </div>
+                <div class="stat-box error">
+                    <div class="number" id="errorCount">0</div>
+                    <div class="label">错误</div>
+                </div>
+                <button class="btn btn-secondary" onclick="refreshAll()">🔄 刷新</button>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" data-tab="tunnels">隧道列表</button>
+            <button class="tab" data-tab="logs">日志查看</button>
+            <button class="tab" data-tab="settings">设置</button>
+        </div>
+
+        <!-- 隧道列表 -->
+        <div id="tunnelsTab" class="tab-content">
+            <div class="card">
+                <div class="card-header">
+                    <h2>隧道管理</h2>
+                    <div>
+                        <button class="btn btn-success btn-sm" onclick="startAllTunnels()">▶ 启动全部</button>
+                        <button class="btn btn-warning btn-sm" onclick="stopAllTunnels()">⏹ 停止全部</button>
+                        <button class="btn btn-primary btn-sm" onclick="showAddModal()">+ 添加隧道</button>
+                    </div>
+                </div>
+                <div id="messageBox"></div>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>名称</th>
+                            <th>SSH服务器</th>
+                            <th>本地端口</th>
+                            <th>远程端口</th>
+                            <th>类型</th>
+                            <th>状态</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tunnelsTable">
+                        <tr><td colspan="7" style="text-align:center;padding:30px;">加载中...</td></tr>
+                    </tbody>
+                </table>
+                <div class="refresh-info">最后更新: <span id="lastUpdate">-</span></div>
+            </div>
+        </div>
+
+        <!-- 日志查看 -->
+        <div id="logsTab" class="tab-content" style="display:none;">
+            <div class="card">
+                <div class="card-header">
+                    <h2>日志查看</h2>
+                    <div>
+                        <select id="logLevel" onchange="loadLogs()" style="padding:8px;border-radius:6px;border:1px solid #ddd;">
+                            <option value="DEBUG">DEBUG</option>
+                            <option value="INFO" selected>INFO</option>
+                            <option value="WARNING">WARNING</option>
+                            <option value="ERROR">ERROR</option>
+                        </select>
+                        <button class="btn btn-primary btn-sm" onclick="loadLogs()">🔄 刷新日志</button>
+                    </div>
+                </div>
+                <div class="log-container" id="logContainer">
+                    <div>加载中...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 设置 -->
+        <div id="settingsTab" class="tab-content" style="display:none;">
+            <div class="card">
+                <div class="card-header">
+                    <h2>系统设置</h2>
+                </div>
+                <div id="settingsContent">
+                    <div class="form-group">
+                        <label>自动启动所有隧道</label>
+                        <input type="checkbox" id="settingAutoStart">
+                    </div>
+                    <div class="form-group">
+                        <label>最小化到托盘</label>
+                        <input type="checkbox" id="settingMinimizeToTray" checked>
+                    </div>
+                    <div class="form-group">
+                        <label>检查间隔(秒)</label>
+                        <input type="number" id="settingCheckInterval" value="5" min="1" max="60">
+                    </div>
+                    <button class="btn btn-primary" onclick="saveSettings()">保存设置</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 添加/编辑隧道模态框 -->
+    <div id="tunnelModal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 id="modalTitle">添加隧道</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div id="modalMessage"></div>
+            <form id="tunnelForm">
+                <input type="hidden" id="editTunnelName">
+                <div class="form-group">
+                    <label>隧道名称 *</label>
+                    <input type="text" id="tunnelName" required placeholder="例如: my-server-tunnel">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>SSH主机 *</label>
+                        <input type="text" id="sshHost" required placeholder="例如: 192.168.1.100">
+                    </div>
+                    <div class="form-group">
+                        <label>SSH端口 *</label>
+                        <input type="number" id="sshPort" value="22" required min="1" max="65535">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>SSH用户名 *</label>
+                        <input type="text" id="sshUsername" required placeholder="用户名">
+                    </div>
+                    <div class="form-group">
+                        <label>认证方式</label>
+                        <select id="authType" onchange="toggleAuthFields()">
+                            <option value="password">密码</option>
+                            <option value="key">密钥文件</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group" id="passwordField">
+                    <label>SSH密码</label>
+                    <input type="password" id="sshPassword" placeholder="留空则使用密钥认证">
+                </div>
+                <div class="form-group" id="keyFileField" style="display:none;">
+                    <label>密钥文件路径</label>
+                    <input type="text" id="sshKeyFile" placeholder="/root/.ssh/id_rsa">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>本地端口 *</label>
+                        <input type="number" id="localPort" required placeholder="例如: 8080">
+                    </div>
+                    <div class="form-group">
+                        <label>远程端口 *</label>
+                        <input type="number" id="remotePort" required placeholder="例如: 80">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>隧道类型</label>
+                        <select id="tunnelType">
+                            <option value="local">Local (本地端口转发)</option>
+                            <option value="remote">Remote (远程端口转发)</option>
+                            <option value="socks5">SOCKS5</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>自动重连</label>
+                        <select id="autoReconnect">
+                            <option value="true">启用</option>
+                            <option value="false">禁用</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>自动启动</label>
+                    <select id="autoStart">
+                        <option value="false">禁用</option>
+                        <option value="true">启用</option>
+                    </select>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:20px;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;">保存</button>
+                    <button type="button" class="btn btn-secondary" onclick="closeModal()" style="flex:1;">取消</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = '/api';
+        let tunnels = {};
+        let autoRefresh = null;
+
+        // 初始化
+        document.addEventListener('DOMContentLoaded', () => {
+            initTabs();
+            loadTunnels();
+            loadSettings();
+            loadLogs();
+            autoRefresh = setInterval(loadTunnels, 5000);
+        });
+
+        // 标签页切换
+        function initTabs() {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.style.display = 'none');
+                    tab.classList.add('active');
+                    document.getElementById(tab.dataset.tab + 'Tab').style.display = 'block';
+                    if (tab.dataset.tab === 'logs') loadLogs();
+                });
+            });
+        }
+
+        // API请求
+        async function apiRequest(url, method = 'GET', body = null) {
+            try {
+                const options = { method, headers: { 'Content-Type': 'application/json' } };
+                if (body) options.body = JSON.stringify(body);
+                const resp = await fetch(API_BASE + url, options);
+                const data = await resp.json();
+                if (!data.success) throw new Error(data.error || 'Request failed');
+                return data;
+            } catch (e) {
+                console.error('API Error:', e);
+                throw e;
+            }
+        }
+
+        // 加载隧道列表
+        async function loadTunnels() {
+            try {
+                const data = await apiRequest('/tunnels');
+                tunnels = data.data || {};
+                renderTunnels();
+                updateStats();
+                document.getElementById('lastUpdate').textContent = new Date().toLocaleTimeString();
+            } catch (e) {
+                document.getElementById('tunnelsTable').innerHTML =
+                    `<tr><td colspan="7" style="text-align:center;color:#ef4444;">加载失败: ${e.message}</td></tr>`;
+            }
+        }
+
+        // 渲染隧道列表
+        function renderTunnels() {
+            const tbody = document.getElementById('tunnelsTable');
+            const names = Object.keys(tunnels);
+
+            if (names.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;padding:30px;color:#666;">暂无隧道配置</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = names.map(name => {
+                const t = tunnels[name];
+                const statusClass = t.status === '已连接' ? 'status-connected' :
+                                   t.status === '连接中' ? 'status-connecting' :
+                                   t.status === '错误' ? 'status-error' : 'status-stopped';
+                const connecting = t.status === '连接中' ? 'connecting' : '';
+
+                return `
+                <tr>
+                    <td><strong>${name}</strong></td>
+                    <td>${t.config.ssh_host}:${t.config.ssh_port}</td>
+                    <td>${t.config.local_port}</td>
+                    <td>${t.config.remote_host}:${t.config.remote_port}</td>
+                    <td>${t.config.tunnel_type}</td>
+                    <td><span class="status-badge ${statusClass} ${connecting}">${t.status}</span></td>
+                    <td class="actions">
+                        ${t.status === '已连接' ?
+                            `<button class="btn btn-warning btn-sm" onclick="stopTunnel('${name}')">停止</button>` :
+                            `<button class="btn btn-success btn-sm" onclick="startTunnel('${name}')">启动</button>`
+                        }
+                        <button class="btn btn-secondary btn-sm" onclick="restartTunnel('${name}')">重启</button>
+                        <button class="btn btn-primary btn-sm" onclick="editTunnel('${name}')">编辑</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteTunnel('${name}')">删除</button>
+                    </td>
+                </tr>`;
+            }).join('');
+        }
+
+        // 更新统计
+        function updateStats() {
+            const names = Object.keys(tunnels);
+            let connected = 0, stopped = 0, error = 0;
+            names.forEach(n => {
+                const s = tunnels[n].status;
+                if (s === '已连接') connected++;
+                else if (s === '错误') error++;
+                else stopped++;
+            });
+            document.getElementById('totalCount').textContent = names.length;
+            document.getElementById('connectedCount').textContent = connected;
+            document.getElementById('stoppedCount').textContent = stopped;
+            document.getElementById('errorCount').textContent = error;
+        }
+
+        // 刷新全部
+        function refreshAll() {
+            loadTunnels();
+            loadLogs();
+        }
+
+        // 启动单个隧道
+        async function startTunnel(name) {
+            try {
+                await apiRequest(`/tunnels/${name}/start`, 'POST');
+                showMessage('success', `隧道 '${name}' 已启动`);
+                loadTunnels();
+            } catch (e) { showMessage('error', e.message); }
+        }
+
+        // 停止单个隧道
+        async function stopTunnel(name) {
+            try {
+                await apiRequest(`/tunnels/${name}/stop`, 'POST');
+                showMessage('success', `隧道 '${name}' 已停止`);
+                loadTunnels();
+            } catch (e) { showMessage('error', e.message); }
+        }
+
+        // 重启隧道
+        async function restartTunnel(name) {
+            try {
+                await apiRequest(`/tunnels/${name}/restart`, 'POST');
+                showMessage('success', `隧道 '${name}' 已重启`);
+                loadTunnels();
+            } catch (e) { showMessage('error', e.message); }
+        }
+
+        // 启动全部
+        async function startAllTunnels() {
+            try {
+                const data = await apiRequest('/tunnels/start-all', 'POST');
+                showMessage('success', data.message);
+                loadTunnels();
+            } catch (e) { showMessage('error', e.message); }
+        }
+
+        // 停止全部
+        async function stopAllTunnels() {
+            try {
+                await apiRequest('/tunnels/stop-all', 'POST');
+                showMessage('success', '所有隧道已停止');
+                loadTunnels();
+            } catch (e) { showMessage('error', e.message); }
+        }
+
+        // 删除隧道
+        async function deleteTunnel(name) {
+            if (!confirm(`确定要删除隧道 '${name}' 吗?`)) return;
+            try {
+                await apiRequest(`/tunnels/${name}`, 'DELETE');
+                showMessage('success', `隧道 '${name}' 已删除`);
+                loadTunnels();
+            } catch (e) { showMessage('error', e.message); }
+        }
+
+        // 显示添加模态框
+        function showAddModal() {
+            document.getElementById('modalTitle').textContent = '添加隧道';
+            document.getElementById('editTunnelName').value = '';
+            document.getElementById('tunnelForm').reset();
+            document.getElementById('modalMessage').innerHTML = '';
+            document.getElementById('tunnelModal').classList.add('active');
+        }
+
+        // 编辑隧道
+        async function editTunnel(name) {
+            const t = tunnels[name];
+            if (!t) return;
+
+            document.getElementById('modalTitle').textContent = '编辑隧道';
+            document.getElementById('editTunnelName').value = name;
+            document.getElementById('tunnelName').value = name;
+            document.getElementById('sshHost').value = t.config.ssh_host;
+            document.getElementById('sshPort').value = t.config.ssh_port;
+            document.getElementById('sshUsername').value = t.config.ssh_username;
+            document.getElementById('localPort').value = t.config.local_port;
+            document.getElementById('remotePort').value = t.config.remote_port;
+            document.getElementById('tunnelType').value = t.config.tunnel_type;
+            document.getElementById('autoStart').value = t.config.auto_start.toString();
+            document.getElementById('autoReconnect').value = t.config.auto_reconnect.toString();
+            document.getElementById('sshPassword').value = '';
+            document.getElementById('modalMessage').innerHTML = '';
+            document.getElementById('tunnelModal').classList.add('active');
+        }
+
+        // 关闭模态框
+        function closeModal() {
+            document.getElementById('tunnelModal').classList.remove('active');
+        }
+
+        // 切换认证方式
+        function toggleAuthFields() {
+            const authType = document.getElementById('authType').value;
+            document.getElementById('passwordField').style.display = authType === 'password' ? 'block' : 'none';
+            document.getElementById('keyFileField').style.display = authType === 'key' ? 'block' : 'none';
+        }
+
+        // 提交表单
+        document.getElementById('tunnelForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const editName = document.getElementById('editTunnelName').value;
+            const tunnelData = {
+                name: document.getElementById('tunnelName').value,
+                ssh_host: document.getElementById('sshHost').value,
+                ssh_port: parseInt(document.getElementById('sshPort').value),
+                ssh_username: document.getElementById('sshUsername').value,
+                ssh_password: document.getElementById('sshPassword').value,
+                ssh_key_file: document.getElementById('sshKeyFile').value,
+                local_port: parseInt(document.getElementById('localPort').value),
+                remote_port: parseInt(document.getElementById('remotePort').value),
+                tunnel_type: document.getElementById('tunnelType').value,
+                auto_start: document.getElementById('autoStart').value === 'true',
+                auto_reconnect: document.getElementById('autoReconnect').value === 'true'
+            };
+
+            try {
+                if (editName) {
+                    // 更新
+                    await apiRequest(`/tunnels/${editName}`, 'PUT', tunnelData);
+                    showMessage('success', `隧道 '${tunnelData.name}' 已更新`);
+                } else {
+                    // 创建
+                    await apiRequest('/tunnels', 'POST', tunnelData);
+                    showMessage('success', `隧道 '${tunnelData.name}' 已创建`);
+                }
+                closeModal();
+                loadTunnels();
+            } catch (e) {
+                document.getElementById('modalMessage').innerHTML =
+                    `<div class="error-msg">${e.message}</div>`;
+            }
+        });
+
+        // 显示消息
+        function showMessage(type, text) {
+            const box = document.getElementById('messageBox');
+            box.innerHTML = `<div class="${type}-msg">${text}</div>`;
+            setTimeout(() => box.innerHTML = '', 3000);
+        }
+
+        // 加载设置
+        async function loadSettings() {
+            try {
+                const data = await apiRequest('/config/settings');
+                const s = data.data || {};
+                document.getElementById('settingAutoStart').checked = s.auto_start;
+                document.getElementById('settingMinimizeToTray').checked = s.minimize_to_tray !== false;
+                document.getElementById('settingCheckInterval').value = s.check_interval || 5;
+            } catch (e) { console.error('Load settings failed:', e); }
+        }
+
+        // 保存设置
+        async function saveSettings() {
+            const settings = {
+                auto_start: document.getElementById('settingAutoStart').checked,
+                minimize_to_tray: document.getElementById('settingMinimizeToTray').checked,
+                check_interval: parseInt(document.getElementById('settingCheckInterval').value)
+            };
+            try {
+                await apiRequest('/config/settings', 'PUT', settings);
+                showMessage('success', '设置已保存');
+            } catch (e) { showMessage('error', e.message); }
+        }
+
+        // 加载日志
+        async function loadLogs() {
+            try {
+                const level = document.getElementById('logLevel').value;
+                const data = await apiRequest(`/logs?lines=100&level=${level}`);
+                const container = document.getElementById('logContainer');
+                if (!data.data || data.data.length === 0) {
+                    container.innerHTML = '<div style="color:#666;text-align:center;padding:20px;">暂无日志</div>';
+                    return;
+                }
+                container.innerHTML = data.data.map(line => {
+                    let cls = 'log-info';
+                    if (line.includes('ERROR')) cls = 'log-error';
+                    else if (line.includes('WARNING')) cls = 'log-warning';
+                    else if (line.includes('DEBUG')) cls = 'log-debug';
+                    return `<div class="log-line ${cls}">${escapeHtml(line)}</div>`;
+                }).join('');
+            } catch (e) {
+                document.getElementById('logContainer').innerHTML =
+                    `<div style="color:#ef4444;">加载失败: ${e.message}</div>`;
+            }
+        }
+
+        // HTML转义
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

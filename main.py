@@ -111,7 +111,20 @@ def parse_arguments():
         action="store_true",
         help="自动启动所有标记为auto_start的隧道"
     )
-    
+
+    parser.add_argument(
+        "--web-manager",
+        action="store_true",
+        help="启动Web管理界面（无GUI模式）"
+    )
+
+    parser.add_argument(
+        "--web-port",
+        type=int,
+        default=8081,
+        help="Web管理界面端口 (默认: 8081)"
+    )
+
     return parser.parse_args()
 
 
@@ -212,6 +225,35 @@ def auto_start_tunnels(config_path: str):
         return None
 
 
+def start_web_manager(port: int, config_path: str):
+    """启动Web管理界面"""
+    try:
+        from src.web_manager import run_web_manager
+        from src.ssh_tunnel import TunnelManager
+
+        logger.info(f"启动Web管理界面，端口: {port}")
+
+        # 创建管理器实例
+        config_manager = ConfigManager(config_path)
+        tunnel_manager = TunnelManager()
+
+        # 加载已有配置
+        tunnels = config_manager.load_tunnels()
+        for tunnel_config in tunnels:
+            tunnel_manager.add_tunnel(tunnel_config)
+
+        # 启动Web服务
+        run_web_manager(
+            tunnel_manager=tunnel_manager,
+            config_manager=config_manager,
+            host='0.0.0.0',
+            port=port
+        )
+    except Exception as e:
+        logger.error(f"启动Web管理界面失败: {e}")
+        raise
+
+
 def main():
     """主函数"""
     try:
@@ -249,6 +291,11 @@ def main():
         tunnel_manager = None
         if args.auto_start:
             tunnel_manager = auto_start_tunnels(args.config)
+
+        # Web管理界面模式
+        if args.web_manager:
+            start_web_manager(args.web_port, args.config)
+            return
 
         # 启动GUI（除非指定--no-gui）
         if not args.no_gui:

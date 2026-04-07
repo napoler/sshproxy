@@ -34,6 +34,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 # 复制应用代码
 COPY src/ ./src/
+COPY static/ ./static/
 COPY main.py .
 # 创建config目录（确保应用可写）
 RUN mkdir -p /app/config
@@ -44,5 +45,9 @@ ENV DISPLAY=
 # 立即输出Python stdout/stderr（不被缓冲）
 ENV PYTHONUNBUFFERED=1
 
-# 默认运行无 GUI 模式，DEBUG级别日志
-CMD ["python", "main.py", "--no-gui", "--auto-start", "--log-level", "DEBUG"]
+# 健康检查 - Web管理界面端口
+HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
+  CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8081/api/health')" || exit 1
+
+# 默认运行Web管理模式
+CMD ["python", "main.py", "--web-manager", "--web-port", "8081", "--auto-start"]

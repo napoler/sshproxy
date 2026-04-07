@@ -103,9 +103,33 @@
   "hotPaths": [
     {
       "path": "main.py",
-      "accessCount": 7,
-      "lastAccessed": 1775553167106,
+      "accessCount": 15,
+      "lastAccessed": 1775556239499,
       "type": "file"
+    },
+    {
+      "path": "requirements.txt",
+      "accessCount": 5,
+      "lastAccessed": 1775556165830,
+      "type": "file"
+    },
+    {
+      "path": "docker-compose.yml",
+      "accessCount": 5,
+      "lastAccessed": 1775556264436,
+      "type": "file"
+    },
+    {
+      "path": "Dockerfile",
+      "accessCount": 5,
+      "lastAccessed": 1775556301214,
+      "type": "file"
+    },
+    {
+      "path": "",
+      "accessCount": 5,
+      "lastAccessed": 1775556306195,
+      "type": "directory"
     },
     {
       "path": "config/tunnels.json",
@@ -114,39 +138,39 @@
       "type": "file"
     },
     {
-      "path": "requirements.txt",
-      "accessCount": 1,
-      "lastAccessed": 1775552849227,
+      "path": "src/gui_main.py",
+      "accessCount": 2,
+      "lastAccessed": 1775555716985,
       "type": "file"
     },
     {
       "path": "src/ssh_tunnel.py",
-      "accessCount": 1,
-      "lastAccessed": 1775552849442,
+      "accessCount": 2,
+      "lastAccessed": 1775555825796,
       "type": "file"
     },
     {
-      "path": "src/gui_main.py",
-      "accessCount": 1,
-      "lastAccessed": 1775552849637,
+      "path": "src/web_manager.py",
+      "accessCount": 2,
+      "lastAccessed": 1775556213823,
       "type": "file"
     },
     {
-      "path": "",
+      "path": "src",
       "accessCount": 1,
-      "lastAccessed": 1775552914484,
+      "lastAccessed": 1775555856127,
       "type": "directory"
     },
     {
-      "path": "docker-compose.yml",
+      "path": "src/config_manager.py",
       "accessCount": 1,
-      "lastAccessed": 1775553319740,
+      "lastAccessed": 1775555868109,
       "type": "file"
     },
     {
-      "path": "Dockerfile",
+      "path": "static/index.html",
       "accessCount": 1,
-      "lastAccessed": 1775553319938,
+      "lastAccessed": 1775556079846,
       "type": "file"
     }
   ],

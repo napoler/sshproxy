@@ -5,3 +5,11 @@
 {"t":0,"agent":"system","event":"skill_invoked","skill_name":"oh-my-claudecode:autopilot"}
 {"t":0,"agent":"a0ada54","agent_type":"unknown","event":"agent_stop","success":true}
 {"t":0,"agent":"a49f49a","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a0ced59","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"system","event":"skill_invoked","skill_name":"oh-my-claudecode:cancel"}
+{"t":0,"agent":"a9120aa","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a8d9090","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a2ee61d","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a15ac59","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a0c879c","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a7b1c94","agent_type":"unknown","event":"agent_stop","success":true}

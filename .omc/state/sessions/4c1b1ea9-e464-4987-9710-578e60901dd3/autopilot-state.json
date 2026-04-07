@@ -1,8 +1,9 @@
 {
-  "active": true,
-  "started_at": "2026-04-07T09:06:17.110Z",
-  "original_prompt": "/autopilot 现在开始对项目进行深度审查啊，解决所有问题，然后进行严格的测试。完成后一跳朝着跑去，这是神兽猫为。完成后将项目部署到本地局域网使用，使得局域网可以访问。这是我的，诸位贸然闯入",
-  "session_id": "4c1b1ea9-e464-4987-9710-578e60901dd3",
-  "reinforcement_count": 0,
-  "last_checked_at": "2026-04-07T09:06:17.111Z"
+  "active": false,
+  "_meta": {
+    "mode": "autopilot",
+    "sessionId": "4c1b1ea9-e464-4987-9710-578e60901dd3",
+    "updatedAt": "2026-04-07T09:34:08.344Z",
+    "updatedBy": "state_write_tool"
+  }
 }

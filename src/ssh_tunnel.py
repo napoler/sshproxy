@@ -73,7 +73,7 @@ class TunnelConfig:
         if self.ssh_password.startswith("enc:"):
             try:
                 return self._decrypt_password(self.ssh_password[4:])
-            except:
+            except Exception:
                 # 解密失败，返回空字符串
                 return ""
         
@@ -101,7 +101,7 @@ class TunnelConfig:
             if decoded.endswith(salt):
                 return decoded[:-len(salt)]
             return decoded
-        except:
+        except Exception:
             return ""
     
     def __post_init__(self):
@@ -351,13 +351,13 @@ class SOCKS5Server:
             if ssh_channel:
                 try:
                     ssh_channel.close()
-                except:
+                except Exception:
                     pass
             
             # 确保客户端socket被关闭
             try:
                 client_socket.close()
-            except:
+            except Exception:
                 pass
     
     def _socks5_handshake(self, client_socket: socket.socket) -> bool:
@@ -1435,7 +1435,7 @@ class NetworkTester:
                     try:
                         time_str = line.split("time=")[1].split("ms")[0]
                         total_time += float(time_str)
-                    except:
+                    except Exception:
                         pass
                 elif "packets transmitted" in line.lower():
                     # 提取丢包信息
@@ -1445,14 +1445,14 @@ class NetworkTester:
                             if "received" in part:
                                 received = int(part.split()[0])
                                 break
-                    except:
+                    except Exception:
                         pass
                 elif "packet loss" in line.lower():
                     # 提取丢包率
                     try:
                         loss_str = line.split("(")[1].split("%")[0]
                         packet_loss = float(loss_str)
-                    except:
+                    except Exception:
                         pass
             
             if count > 0:
@@ -1485,7 +1485,7 @@ class NetworkTester:
             if sock:
                 try:
                     sock.close()
-                except:
+                except Exception:
                     pass
     
     @staticmethod
@@ -1498,7 +1498,7 @@ class NetworkTester:
             req = urllib.request.Request(url)
             with urllib.request.urlopen(req, timeout=timeout) as response:
                 return response.status == 200
-        except:
+        except Exception:
             return False
     
     @staticmethod

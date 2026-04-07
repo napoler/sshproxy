@@ -130,6 +130,15 @@ class TunnelConfig:
     socket_timeout: int = 30            # Socket读写超时
     keepalive_interval: int = 10      # Keepalive间隔(秒，0=禁用)
     health_check_interval: int = 30    # 健康检查间隔(秒)
+    # 高可用负载均衡配置
+    ha_mode: str = "disabled"  # 高可用模式: disabled, active_passive, active_active
+    ha_group_id: str = ""  # 高可用组ID，同一组内的隧道实现高可用
+    ha_priority: int = 100  # 主备优先级，1-100，1为最高优先级
+    ha_health_check_type: str = "port"  # 健康检查类型: port, tcp, http
+    ha_health_check_url: str = ""  # HTTP健康检查URL（当health_check_type为http时使用）
+    ha_failover_threshold: int = 3  # 故障转移阈值（连续失败次数）
+    ha_recovery_threshold: int = 2  # 恢复阈值（连续成功次数）
+    ha_bind_local_address: str = ""  # 负载均衡时本地绑定地址（用于active_active模式多出口）
 
     def get_password(self) -> str:
         """安全地获取密码"""

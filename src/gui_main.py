@@ -232,6 +232,57 @@ class TunnelEditDialog(QDialog):
         timeout_layout.addRow("Socket超时:", self.socket_timeout_spin)
         timeout_layout.addRow("Keepalive间隔:", self.keepalive_interval_spin)
         timeout_layout.addRow("健康检查间隔:", self.health_check_interval_spin)
+
+        # 高可用负载均衡配置
+        ha_layout = QFormLayout()
+
+        self.ha_mode_combo = QComboBox()
+        self.ha_mode_combo.addItems(["禁用", "主备模式", "负载均衡模式"])
+        self.ha_mode_combo.setToolTip("高可用模式：禁用/主备/负载均衡")
+        ha_layout.addRow("高可用模式:", self.ha_mode_combo)
+
+        self.ha_group_id_edit = QLineEdit()
+        self.ha_group_id_edit.setPlaceholderText("例如: ha-group-1")
+        self.ha_group_id_edit.setToolTip("高可用组ID，同一组内的隧道实现高可用")
+        ha_layout.addRow("高可用组ID:", self.ha_group_id_edit)
+
+        self.ha_priority_spin = QSpinBox()
+        self.ha_priority_spin.setRange(1, 100)
+        self.ha_priority_spin.setValue(100)
+        self.ha_priority_spin.setToolTip("主备优先级，1为最高优先级")
+        ha_layout.addRow("优先级:", self.ha_priority_spin)
+
+        self.ha_health_check_type_combo = QComboBox()
+        self.ha_health_check_type_combo.addItems(["端口检测", "TCP检测", "HTTP检测"])
+        self.ha_health_check_type_combo.setToolTip("健康检查类型")
+        ha_layout.addRow("健康检查类型:", self.ha_health_check_type_combo)
+
+        self.ha_health_check_url_edit = QLineEdit()
+        self.ha_health_check_url_edit.setPlaceholderText("例如: http://localhost:8080/health")
+        self.ha_health_check_url_edit.setToolTip("HTTP健康检查URL（当健康检查类型为HTTP时使用）")
+        ha_layout.addRow("健康检查URL:", self.ha_health_check_url_edit)
+
+        self.ha_failover_threshold_spin = QSpinBox()
+        self.ha_failover_threshold_spin.setRange(1, 10)
+        self.ha_failover_threshold_spin.setValue(3)
+        self.ha_failover_threshold_spin.setToolTip("故障转移阈值（连续失败次数）")
+        ha_layout.addRow("故障转移阈值:", self.ha_failover_threshold_spin)
+
+        self.ha_recovery_threshold_spin = QSpinBox()
+        self.ha_recovery_threshold_spin.setRange(1, 10)
+        self.ha_recovery_threshold_spin.setValue(2)
+        self.ha_recovery_threshold_spin.setToolTip("恢复阈值（连续成功次数）")
+        ha_layout.addRow("恢复阈值:", self.ha_recovery_threshold_spin)
+
+        self.ha_bind_local_address_edit = QLineEdit()
+        self.ha_bind_local_address_edit.setPlaceholderText("例如: 0.0.0.0")
+        self.ha_bind_local_address_edit.setToolTip("负载均衡时本地绑定地址（用于多出口场景）")
+        ha_layout.addRow("绑定地址:", self.ha_bind_local_address_edit)
+
+        ha_group = QGroupBox("高可用负载均衡")
+        ha_group.setLayout(ha_layout)
+        ha_group.hide()  # 默认隐藏
+
         self.timeout_group.setLayout(timeout_layout)
 
         # 远程主机和端口组
@@ -259,6 +310,7 @@ class TunnelEditDialog(QDialog):
         form_layout.addRow(self.pool_group)
         form_layout.addRow(self.reconnect_group)
         form_layout.addRow(self.timeout_group)
+        form_layout.addRow(ha_group)
 
         basic_layout.addLayout(form_layout)
         basic_tab.setLayout(basic_layout)
@@ -632,6 +684,30 @@ class TunnelEditDialog(QDialog):
             if hasattr(self.tunnel_config, 'health_check_interval'):
                 self.health_check_interval_spin.setValue(self.tunnel_config.health_check_interval)
 
+            # 加载高可用配置
+            if hasattr(self.tunnel_config, 'ha_mode'):
+                self.ha_mode_combo.setCurrentIndex(
+                    0 if self.tunnel_config.ha_mode == "disabled" else
+                    1 if self.tunnel_config.ha_mode == "active_passive" else 2
+                )
+            if hasattr(self.tunnel_config, 'ha_group_id'):
+                self.ha_group_id_edit.setText(self.tunnel_config.ha_group_id)
+            if hasattr(self.tunnel_config, 'ha_priority'):
+                self.ha_priority_spin.setValue(self.tunnel_config.ha_priority)
+            if hasattr(self.tunnel_config, 'ha_health_check_type'):
+                self.ha_health_check_type_combo.setCurrentIndex(
+                    0 if self.tunnel_config.ha_health_check_type == "port" else
+                    1 if self.tunnel_config.ha_health_check_type == "tcp" else 2
+                )
+            if hasattr(self.tunnel_config, 'ha_health_check_url'):
+                self.ha_health_check_url_edit.setText(self.tunnel_config.ha_health_check_url)
+            if hasattr(self.tunnel_config, 'ha_failover_threshold'):
+                self.ha_failover_threshold_spin.setValue(self.tunnel_config.ha_failover_threshold)
+            if hasattr(self.tunnel_config, 'ha_recovery_threshold'):
+                self.ha_recovery_threshold_spin.setValue(self.tunnel_config.ha_recovery_threshold)
+            if hasattr(self.tunnel_config, 'ha_bind_local_address'):
+                self.ha_bind_local_address_edit.setText(self.tunnel_config.ha_bind_local_address)
+
             # 更新界面显示
             self.on_tunnel_type_changed()
     
@@ -726,7 +802,15 @@ class TunnelEditDialog(QDialog):
             ssh_auth_timeout=ssh_auth_timeout,
             socket_timeout=socket_timeout,
             keepalive_interval=keepalive_interval,
-            health_check_interval=health_check_interval
+            health_check_interval=health_check_interval,
+            ha_mode="disabled" if self.ha_mode_combo.currentIndex() == 0 else "active_passive" if self.ha_mode_combo.currentIndex() == 1 else "active_active",
+            ha_group_id=self.ha_group_id_edit.text().strip(),
+            ha_priority=self.ha_priority_spin.value(),
+            ha_health_check_type="port" if self.ha_health_check_type_combo.currentIndex() == 0 else "tcp" if self.ha_health_check_type_combo.currentIndex() == 1 else "http",
+            ha_health_check_url=self.ha_health_check_url_edit.text().strip(),
+            ha_failover_threshold=self.ha_failover_threshold_spin.value(),
+            ha_recovery_threshold=self.ha_recovery_threshold_spin.value(),
+            ha_bind_local_address=self.ha_bind_local_address_edit.text().strip()
         )
 
         # 验证密码或密钥文件

@@ -297,6 +297,14 @@ def register_routes(app: Flask):
                 socket_timeout=data.get('socket_timeout', 30),
                 keepalive_interval=data.get('keepalive_interval', 10),
                 health_check_interval=data.get('health_check_interval', 30),
+                ha_mode=data.get('ha_mode', 'disabled'),
+                ha_group_id=data.get('ha_group_id', ''),
+                ha_priority=data.get('ha_priority', 100),
+                ha_health_check_type=data.get('ha_health_check_type', 'port'),
+                ha_health_check_url=data.get('ha_health_check_url', ''),
+                ha_failover_threshold=data.get('ha_failover_threshold', 3),
+                ha_recovery_threshold=data.get('ha_recovery_threshold', 2),
+                ha_bind_local_address=data.get('ha_bind_local_address', ''),
             )
 
             # 添加到管理器

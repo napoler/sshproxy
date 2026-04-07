@@ -103,8 +103,8 @@
   "hotPaths": [
     {
       "path": "src/ssh_tunnel.py",
-      "accessCount": 73,
-      "lastAccessed": 1775572157945,
+      "accessCount": 74,
+      "lastAccessed": 1775575832189,
       "type": "file"
     },
     {
@@ -115,8 +115,8 @@
     },
     {
       "path": "src/gui_main.py",
-      "accessCount": 28,
-      "lastAccessed": 1775575750155,
+      "accessCount": 41,
+      "lastAccessed": 1775576033980,
       "type": "file"
     },
     {
@@ -144,6 +144,12 @@
       "type": "file"
     },
     {
+      "path": "src",
+      "accessCount": 6,
+      "lastAccessed": 1775575817880,
+      "type": "directory"
+    },
+    {
       "path": "requirements.txt",
       "accessCount": 5,
       "lastAccessed": 1775556165830,
@@ -156,12 +162,6 @@
       "type": "file"
     },
     {
-      "path": "src",
-      "accessCount": 5,
-      "lastAccessed": 1775571874652,
-      "type": "directory"
-    },
-    {
       "path": "config/tunnels.json",
       "accessCount": 3,
       "lastAccessed": 1775556672386,
@@ -169,8 +169,8 @@
     },
     {
       "path": "src/config_manager.py",
-      "accessCount": 2,
-      "lastAccessed": 1775571892708,
+      "accessCount": 3,
+      "lastAccessed": 1775575822338,
       "type": "file"
     },
     {

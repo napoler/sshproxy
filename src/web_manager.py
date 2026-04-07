@@ -27,6 +27,31 @@ _tunnel_manager = None
 _config_manager = None
 
 
+def _sanitize_error_message(error: str) -> str:
+    """过滤错误信息中的敏感细节，防止信息泄露"""
+    # 敏感信息模式
+    sensitive_patterns = [
+        (r'password["\']?\s*[:=]\s*["\']?[^"\'\s]+', 'password=***'),
+        (r'token["\']?\s*[:=]\s*["\']?[^"\'\s]+', 'token=***'),
+        (r'key["\']?\s*[:=]\s*["\']?[^"\'\s]+', 'key=***'),
+        (r'secret["\']?\s*[:=]\s*["\']?[^"\'\s]+', 'secret=***'),
+        (r'api[_-]?key["\']?\s*[:=]\s*["\']?[^"\'\s]+', 'api_key=***'),
+        (r'/[^\s]*\.pem"', '/***.pem"'),
+        (r'/[^\s]*id_rsa"', '/***.id_rsa"'),
+        (r'Connection refused', '连接失败'),
+        (r'Timeout', '连接超时'),
+        (r'Authentication failed', '认证失败'),
+    ]
+    import re
+    result = str(error)
+    for pattern, replacement in sensitive_patterns:
+        result = re.sub(pattern, replacement, result, flags=re.IGNORECASE)
+    # 限制错误消息长度，防止DoS
+    if len(result) > 200:
+        result = result[:200] + '...'
+    return result
+
+
 def create_app(tunnel_manager=None, config_manager=None) -> Flask:
     """创建Flask应用"""
     global _tunnel_manager, _config_manager
@@ -110,7 +135,7 @@ def register_routes(app: Flask):
             logger.error(f"获取隧道列表失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     @app.route('/api/tunnels/<tunnel_name>', methods=['GET'])
@@ -155,7 +180,7 @@ def register_routes(app: Flask):
             logger.error(f"获取隧道详情失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     @app.route('/api/tunnels', methods=['POST'])
@@ -241,7 +266,7 @@ def register_routes(app: Flask):
             logger.error(f"创建隧道失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     @app.route('/api/tunnels/<tunnel_name>', methods=['PUT'])
@@ -312,7 +337,7 @@ def register_routes(app: Flask):
             logger.error(f"更新隧道失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     @app.route('/api/tunnels/<tunnel_name>', methods=['DELETE'])
@@ -348,7 +373,7 @@ def register_routes(app: Flask):
             logger.error(f"删除隧道失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     # ==================== 隧道控制 ====================
@@ -386,7 +411,7 @@ def register_routes(app: Flask):
             logger.error(f"启动隧道失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     @app.route('/api/tunnels/<tunnel_name>/stop', methods=['POST'])
@@ -416,7 +441,7 @@ def register_routes(app: Flask):
             logger.error(f"停止隧道失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     @app.route('/api/tunnels/<tunnel_name>/restart', methods=['POST'])
@@ -451,7 +476,7 @@ def register_routes(app: Flask):
             logger.error(f"重启隧道失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     @app.route('/api/tunnels/start-all', methods=['POST'])
@@ -476,7 +501,7 @@ def register_routes(app: Flask):
             logger.error(f"批量启动隧道失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     @app.route('/api/tunnels/stop-all', methods=['POST'])
@@ -500,7 +525,7 @@ def register_routes(app: Flask):
             logger.error(f"批量停止隧道失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     # ==================== 端口检查 ====================
@@ -536,7 +561,7 @@ def register_routes(app: Flask):
             logger.error(f"端口检查失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     @app.route('/api/ports/find-available', methods=['GET'])
@@ -564,7 +589,7 @@ def register_routes(app: Flask):
             logger.error(f"查找可用端口失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     # ==================== 日志查询 ====================
@@ -622,7 +647,7 @@ def register_routes(app: Flask):
             logger.error(f"获取日志失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     # ==================== 配置管理 ====================
@@ -655,7 +680,7 @@ def register_routes(app: Flask):
             logger.error(f"获取配置失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     @app.route('/api/config/settings', methods=['GET'])
@@ -678,7 +703,7 @@ def register_routes(app: Flask):
             logger.error(f"获取设置失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     @app.route('/api/config/settings', methods=['PUT'])
@@ -709,7 +734,7 @@ def register_routes(app: Flask):
             logger.error(f"更新设置失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
     # ==================== 统计信息 ====================
@@ -746,7 +771,7 @@ def register_routes(app: Flask):
             logger.error(f"获取统计信息失败: {e}")
             return jsonify({
                 "success": False,
-                "error": str(e)
+                "error": _sanitize_error_message(str(e))
             }), 500
 
 

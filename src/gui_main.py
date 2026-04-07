@@ -271,44 +271,52 @@ class TunnelEditDialog(QDialog):
         help_text.setReadOnly(True)
         help_text.setHtml("""
         <h3>隧道配置说明</h3>
-        
+
         <h4>基本信息</h4>
         <p><b>隧道名称:</b> 为隧道起一个有意义的名字，便于识别和管理。</p>
         <p><b>SSH主机:</b> SSH服务器的IP地址或域名，例如：192.168.1.100</p>
         <p><b>SSH端口:</b> SSH服务端口，默认为22，除非服务器有特殊配置。</p>
         <p><b>用户名:</b> SSH登录用户名，必须有相应的权限。</p>
-        
+
         <h4>认证方式</h4>
         <p><b>密码认证:</b> 输入SSH登录密码，简单但不推荐在生产环境使用。</p>
         <p><b>密钥认证:</b> 使用SSH私钥文件，更安全，推荐使用。</p>
         <p><b>注意:</b> 密码和密钥文件必须提供其中一种。</p>
-        
-        <h4>端口转发</h4>
-        <p><b>本地端口:</b> 在本地机器上监听的端口，用于访问远程服务。</p>
-        <p><b>远程主机:</b> 目标服务器的地址，可以是SSH服务器本身或其他内网主机。</p>
-        <p><b>远程端口:</b> 目标服务的端口号。</p>
-        
+
+        <h4>代理类型选择（重要）</h4>
+        <p><b>本地端口转发：</b>适用于访问远程服务器的单个服务（如数据库、SSH）。<br>
+        场景：需要直接连接远程服务器的特定端口时使用。</p>
+
+        <p><b>SOCKS5代理：</b>适用于需要通过代理访问多个不同目标的情况。<br>
+        场景：浏览器、命令行工具需要动态访问多个远程地址时使用。<br>
+        支持用户认证（RFC1929），可限制允许连接的IP。</p>
+
+        <p><b>HTTP代理：</b>适用于HTTP/HTTPS流量代理。<br>
+        场景：浏览器或应用仅支持HTTP代理时使用。<br>
+        支持Basic认证，可限制允许连接的IP。</p>
+
         <h4>常见配置示例</h4>
         <p><b>访问远程数据库:</b><br>
+        类型：本地端口转发<br>
         • 本地端口: 3306<br>
         • 远程主机: 127.0.0.1<br>
         • 远程端口: 3306</p>
-        
-        <p><b>访问远程Web服务:</b><br>
-        • 本地端口: 8080<br>
-        • 远程主机: 192.168.1.200<br>
-        • 远程端口: 80</p>
-        
-        <p><b>访问远程Redis:</b><br>
-        • 本地端口: 6379<br>
-        • 远程主机: 127.0.0.1<br>
-        • 远程端口: 6379</p>
-        
+
+        <p><b>浏览器通过SOCKS5代理上网:</b><br>
+        类型：SOCKS5代理<br>
+        • 本地端口: 1080（代理端口）<br>
+        • 远程主机/端口：留空（SOCKS5不需要）</p>
+
+        <p><b>HTTP代理访问内网:</b><br>
+        类型：HTTP代理<br>
+        • 本地端口: 8080（代理端口）<br>
+        • 远程主机/端口：留空（HTTP代理不需要）</p>
+
         <h4>注意事项</h4>
         <p>• 确保本地端口未被占用</p>
         <p>• 检查防火墙设置</p>
-        • 确保SSH用户有端口转发权限
-        </p>
+        <p>• 确保SSH用户有端口转发权限</p>
+        <p>• SOCKS5/HTTP代理模式下，远程主机和端口可留空</p>
         """)
         
         help_layout.addWidget(help_text)
@@ -655,9 +663,11 @@ class TunnelEditDialog(QDialog):
         if local_port <= 0 or local_port > 65535:
             raise ValueError("本地端口必须在1-65535范围内")
 
+        # 远程端口仅对本地端口转发模式必需，SOCKS5/HTTP代理模式不需要
         remote_port = self.remote_port_spin.value()
-        if remote_port <= 0 or remote_port > 65535:
-            raise ValueError("远程端口必须在1-65535范围内")
+        if tunnel_type == "本地端口转发":
+            if remote_port <= 0 or remote_port > 65535:
+                raise ValueError("远程端口必须在1-65535范围内")
 
         # HTTP代理设置
         http_proxy_port = self.http_proxy_port_spin.value() if tunnel_type == "HTTP代理" else 8080

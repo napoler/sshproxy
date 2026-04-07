@@ -171,6 +171,36 @@ def register_routes(app: Flask):
                 "error": _sanitize_error_message(str(e))
             }), 500
 
+    @app.route('/api/tunnel-types', methods=['GET'])
+    def get_tunnel_types():
+        """获取代理类型说明"""
+        return jsonify({
+            "success": True,
+            "data": [
+                {
+                    "type": "local",
+                    "name": "本地端口转发",
+                    "description": "适用于访问远程服务器的单个服务（如数据库、SSH）",
+                    "requires_remote": True,
+                    "example": "需要直接连接远程服务器的特定端口"
+                },
+                {
+                    "type": "socks5",
+                    "name": "SOCKS5代理",
+                    "description": "适用于需要通过代理访问多个不同目标的情况",
+                    "requires_remote": False,
+                    "example": "浏览器、命令行工具需要动态访问多个远程地址"
+                },
+                {
+                    "type": "http",
+                    "name": "HTTP代理",
+                    "description": "适用于HTTP/HTTPS流量代理",
+                    "requires_remote": False,
+                    "example": "浏览器或应用仅支持HTTP代理时使用"
+                }
+            ]
+        })
+
     @auth.login_required
     @app.route('/api/tunnels/<tunnel_name>', methods=['GET'])
     def get_tunnel(tunnel_name: str):

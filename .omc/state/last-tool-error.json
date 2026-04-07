@@ -1,7 +1,7 @@
 {
   "tool_name": "Bash",
-  "tool_input_preview": "{\"command\":\"python -c \\\"\\nfrom src.ssh_tunnel import TunnelConfig\\n# 验证新字段存在\\nconfig = TunnelConfig(\\n    name='test',\\n    ssh_host='127.0.0.1',\\n    ssh_username='user',\\n    local_port=8080,\\n    h...",
-  "error": "Exit code 1\nTraceback (most recent call last):\n  File \"<string>\", line 4, in <module>\n    config = TunnelConfig(\n        name='test',\n    ...<10 lines>...\n        ha_bind_local_address='0.0.0.0'\n    )\n  File \"<string>\", line 42, in __init__\n  File \"/mnt/data/dev/sshproxy/src/ssh_tunnel.py\", line 215, in __post_init__\n    raise ValueError(\"远程端口必须在1-65535范围内\")\nValueError: 远程端口必须在1-65535范围内",
-  "timestamp": "2026-04-07T15:36:43.086Z",
-  "retry_count": 2
+  "tool_input_preview": "{\"command\":\"docker compose down 2>/dev/null; docker compose up -d && sleep 3 && docker compose logs --tail=15\",\"timeout\":30000,\"description\":\"Restart Docker with new port mapping\"}",
+  "error": "Exit code 1\n Network sshproxy_sshproxy_network Creating \n Network sshproxy_sshproxy_network Created \n Container sshproxy Creating \n Container sshproxy Created \n Container sshproxy Starting \nError response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint sshproxy (333634a5f7b5204d4f697b0ac2e4dea6e6c1d850a385fb239964e66611f2ecfd): Bind for 0.0.0.0:8082 failed: port is already allocated",
+  "timestamp": "2026-04-07T16:12:14.860Z",
+  "retry_count": 1
 }

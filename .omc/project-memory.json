@@ -126,15 +126,21 @@
       "type": "file"
     },
     {
+      "path": "docker-compose.yml",
+      "accessCount": 15,
+      "lastAccessed": 1775578341703,
+      "type": "file"
+    },
+    {
       "path": "",
       "accessCount": 11,
       "lastAccessed": 1775560091497,
       "type": "directory"
     },
     {
-      "path": "docker-compose.yml",
-      "accessCount": 11,
-      "lastAccessed": 1775568649577,
+      "path": "requirements.txt",
+      "accessCount": 8,
+      "lastAccessed": 1775578400545,
       "type": "file"
     },
     {
@@ -148,12 +154,6 @@
       "accessCount": 6,
       "lastAccessed": 1775575817880,
       "type": "directory"
-    },
-    {
-      "path": "requirements.txt",
-      "accessCount": 5,
-      "lastAccessed": 1775556165830,
-      "type": "file"
     },
     {
       "path": "docker-compose.lan.yml",

@@ -1,7 +1,7 @@
 {
-  "tool_name": "Agent",
-  "tool_input_preview": "{\"description\":\"Phase 1 深度代码分析\",\"prompt\":\"\\n执行 Phase 1 分析阶段，基于以下已读取的文件进行问题识别和分级。\\n\\n## 项目背景\\nSSHProxy - Python SSH 隧道管理器，支持 SOCKS5/HTTP CONNECT 代理、Flask Web 管理界面、Docker 部署。\\n\\n## 已读取的文件（从上下文获取）\\n1. ma...",
-  "error": "Agent type 'code-reviewer' not found. Available agents: general-purpose, statusline-setup, Explore, Plan, claude-code-guide, superpowers:code-reviewer, feature-dev:code-architect, feature-dev:code-explorer, feature-dev:code-reviewer, code-simplifier:code-simplifier, pr-review-toolkit:code-reviewer, pr-review-toolkit:comment-analyzer, pr-review-toolkit:code-simplifier, pr-review-toolkit:pr-test-analyzer, pr-review-toolkit:silent-failure-hunter, pr-review-toolkit:type-design-analyzer, oh-my-claude...",
-  "timestamp": "2026-04-07T10:38:19.853Z",
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"SSHPROXY_FERNET_KEY=\\\"7MMAQ0_iwOgohis26QFFRlQIudcXtBCew6Z-ktlaD0k=\\\" SSHPROXY_WEB_PASSWORD=\\\"test123\\\" docker compose -f docker-compose.lan.yml up -d 2>&1\",\"timeout\":180000,\"description\":\"...",
+  "error": "Exit code 1\n Network sshproxy_sshproxy_lan_network Creating \n Network sshproxy_sshproxy_lan_network Created \n Container sshproxy_lan Creating \n Container sshproxy_lan Created \n Container sshproxy_lan Starting \nError response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint sshproxy_lan (7d52e2195a70b6157b892c0d345cb5c77174d3fabb575795da1c6ffbe3abdc72): failed to bind host port 0.0.0.0:8080/tcp: address already in use",
+  "timestamp": "2026-04-07T13:54:30.343Z",
   "retry_count": 1
 }

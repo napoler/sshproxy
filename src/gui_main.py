@@ -186,6 +186,54 @@ class TunnelEditDialog(QDialog):
         reconnect_layout.addRow("基础延迟(秒):", self.reconnect_base_delay_spin)
         self.reconnect_group.setLayout(reconnect_layout)
 
+        # 超时设置组
+        self.timeout_group = QGroupBox("超时设置")
+        timeout_layout = QFormLayout()
+
+        self.ssh_timeout_spin = QSpinBox()
+        self.ssh_timeout_spin.setRange(1, 300)
+        self.ssh_timeout_spin.setValue(10)
+        self.ssh_timeout_spin.setSuffix(" 秒")
+        self.ssh_timeout_spin.setToolTip("SSH连接超时时间")
+
+        self.ssh_banner_timeout_spin = QSpinBox()
+        self.ssh_banner_timeout_spin.setRange(1, 300)
+        self.ssh_banner_timeout_spin.setValue(15)
+        self.ssh_banner_timeout_spin.setSuffix(" 秒")
+        self.ssh_banner_timeout_spin.setToolTip("SSH握手/banner超时时间")
+
+        self.ssh_auth_timeout_spin = QSpinBox()
+        self.ssh_auth_timeout_spin.setRange(1, 300)
+        self.ssh_auth_timeout_spin.setValue(15)
+        self.ssh_auth_timeout_spin.setSuffix(" 秒")
+        self.ssh_auth_timeout_spin.setToolTip("SSH认证超时时间")
+
+        self.socket_timeout_spin = QSpinBox()
+        self.socket_timeout_spin.setRange(1, 600)
+        self.socket_timeout_spin.setValue(30)
+        self.socket_timeout_spin.setSuffix(" 秒")
+        self.socket_timeout_spin.setToolTip("Socket读写超时时间")
+
+        self.keepalive_interval_spin = QSpinBox()
+        self.keepalive_interval_spin.setRange(0, 300)
+        self.keepalive_interval_spin.setValue(10)
+        self.keepalive_interval_spin.setSuffix(" 秒")
+        self.keepalive_interval_spin.setToolTip("Keepalive发送间隔，0表示禁用")
+
+        self.health_check_interval_spin = QSpinBox()
+        self.health_check_interval_spin.setRange(5, 600)
+        self.health_check_interval_spin.setValue(30)
+        self.health_check_interval_spin.setSuffix(" 秒")
+        self.health_check_interval_spin.setToolTip("健康检查间隔时间")
+
+        timeout_layout.addRow("SSH连接超时:", self.ssh_timeout_spin)
+        timeout_layout.addRow("SSH握手超时:", self.ssh_banner_timeout_spin)
+        timeout_layout.addRow("SSH认证超时:", self.ssh_auth_timeout_spin)
+        timeout_layout.addRow("Socket超时:", self.socket_timeout_spin)
+        timeout_layout.addRow("Keepalive间隔:", self.keepalive_interval_spin)
+        timeout_layout.addRow("健康检查间隔:", self.health_check_interval_spin)
+        self.timeout_group.setLayout(timeout_layout)
+
         # 远程主机和端口组
         self.remote_group = QGroupBox("远程目标设置")
         remote_layout = QFormLayout()
@@ -210,6 +258,7 @@ class TunnelEditDialog(QDialog):
         form_layout.addRow(self.socks5_auth_group)
         form_layout.addRow(self.pool_group)
         form_layout.addRow(self.reconnect_group)
+        form_layout.addRow(self.timeout_group)
 
         basic_layout.addLayout(form_layout)
         basic_tab.setLayout(basic_layout)
@@ -561,6 +610,20 @@ class TunnelEditDialog(QDialog):
             if hasattr(self.tunnel_config, 'reconnect_base_delay'):
                 self.reconnect_base_delay_spin.setValue(self.tunnel_config.reconnect_base_delay)
 
+            # 加载超时设置
+            if hasattr(self.tunnel_config, 'ssh_timeout'):
+                self.ssh_timeout_spin.setValue(self.tunnel_config.ssh_timeout)
+            if hasattr(self.tunnel_config, 'ssh_banner_timeout'):
+                self.ssh_banner_timeout_spin.setValue(self.tunnel_config.ssh_banner_timeout)
+            if hasattr(self.tunnel_config, 'ssh_auth_timeout'):
+                self.ssh_auth_timeout_spin.setValue(self.tunnel_config.ssh_auth_timeout)
+            if hasattr(self.tunnel_config, 'socket_timeout'):
+                self.socket_timeout_spin.setValue(self.tunnel_config.socket_timeout)
+            if hasattr(self.tunnel_config, 'keepalive_interval'):
+                self.keepalive_interval_spin.setValue(self.tunnel_config.keepalive_interval)
+            if hasattr(self.tunnel_config, 'health_check_interval'):
+                self.health_check_interval_spin.setValue(self.tunnel_config.health_check_interval)
+
             # 更新界面显示
             self.on_tunnel_type_changed()
     
@@ -615,6 +678,14 @@ class TunnelEditDialog(QDialog):
         reconnect_max_retries = self.reconnect_max_retries_spin.value()
         reconnect_base_delay = self.reconnect_base_delay_spin.value()
 
+        # 超时设置
+        ssh_timeout = self.ssh_timeout_spin.value()
+        ssh_banner_timeout = self.ssh_banner_timeout_spin.value()
+        ssh_auth_timeout = self.ssh_auth_timeout_spin.value()
+        socket_timeout = self.socket_timeout_spin.value()
+        keepalive_interval = self.keepalive_interval_spin.value()
+        health_check_interval = self.health_check_interval_spin.value()
+
         # 创建配置对象
         config = TunnelConfig(
             name=name,
@@ -639,7 +710,13 @@ class TunnelEditDialog(QDialog):
             max_connections=max_connections,
             auto_reconnect=auto_reconnect,
             reconnect_max_retries=reconnect_max_retries,
-            reconnect_base_delay=reconnect_base_delay
+            reconnect_base_delay=reconnect_base_delay,
+            ssh_timeout=ssh_timeout,
+            ssh_banner_timeout=ssh_banner_timeout,
+            ssh_auth_timeout=ssh_auth_timeout,
+            socket_timeout=socket_timeout,
+            keepalive_interval=keepalive_interval,
+            health_check_interval=health_check_interval
         )
 
         # 验证密码或密钥文件

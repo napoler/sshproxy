@@ -1,2 +1,13 @@
 {"t":0,"agent":"a054017","agent_type":"code-reviewer","event":"agent_start","parent_mode":"none"}
 {"t":0,"agent":"a054017","agent_type":"code-reviewer","event":"agent_stop","success":true,"duration_ms":450072}
+{"t":0,"agent":"a74b836","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"ad532d0","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a459b36","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a4fd33a","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"aa90e28","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a5beadc","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a9485e9","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a8df668","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a8b0fea","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"abcd846","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"ad8c047","agent_type":"unknown","event":"agent_stop","success":true}

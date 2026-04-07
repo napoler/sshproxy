@@ -102,39 +102,45 @@
   },
   "hotPaths": [
     {
+      "path": "src/ssh_tunnel.py",
+      "accessCount": 73,
+      "lastAccessed": 1775572157945,
+      "type": "file"
+    },
+    {
+      "path": "src/web_manager.py",
+      "accessCount": 55,
+      "lastAccessed": 1775572399385,
+      "type": "file"
+    },
+    {
+      "path": "src/gui_main.py",
+      "accessCount": 23,
+      "lastAccessed": 1775572339392,
+      "type": "file"
+    },
+    {
       "path": "main.py",
       "accessCount": 19,
       "lastAccessed": 1775559193018,
       "type": "file"
     },
     {
-      "path": "src/web_manager.py",
-      "accessCount": 17,
-      "lastAccessed": 1775559357200,
-      "type": "file"
-    },
-    {
-      "path": "src/ssh_tunnel.py",
-      "accessCount": 10,
-      "lastAccessed": 1775559411120,
-      "type": "file"
-    },
-    {
-      "path": "docker-compose.yml",
-      "accessCount": 7,
-      "lastAccessed": 1775557000922,
-      "type": "file"
-    },
-    {
       "path": "",
-      "accessCount": 7,
-      "lastAccessed": 1775558177529,
+      "accessCount": 11,
+      "lastAccessed": 1775560091497,
       "type": "directory"
     },
     {
+      "path": "docker-compose.yml",
+      "accessCount": 11,
+      "lastAccessed": 1775568649577,
+      "type": "file"
+    },
+    {
       "path": "Dockerfile",
-      "accessCount": 6,
-      "lastAccessed": 1775557167408,
+      "accessCount": 7,
+      "lastAccessed": 1775568083481,
       "type": "file"
     },
     {
@@ -144,33 +150,45 @@
       "type": "file"
     },
     {
+      "path": "docker-compose.lan.yml",
+      "accessCount": 5,
+      "lastAccessed": 1775570333152,
+      "type": "file"
+    },
+    {
+      "path": "src",
+      "accessCount": 5,
+      "lastAccessed": 1775571874652,
+      "type": "directory"
+    },
+    {
       "path": "config/tunnels.json",
       "accessCount": 3,
       "lastAccessed": 1775556672386,
       "type": "file"
     },
     {
-      "path": "src/gui_main.py",
-      "accessCount": 2,
-      "lastAccessed": 1775555716985,
-      "type": "file"
-    },
-    {
-      "path": "src",
-      "accessCount": 1,
-      "lastAccessed": 1775555856127,
-      "type": "directory"
-    },
-    {
       "path": "src/config_manager.py",
-      "accessCount": 1,
-      "lastAccessed": 1775555868109,
+      "accessCount": 2,
+      "lastAccessed": 1775571892708,
       "type": "file"
     },
     {
       "path": "static/index.html",
       "accessCount": 1,
       "lastAccessed": 1775556079846,
+      "type": "file"
+    },
+    {
+      "path": "docs/LAN_DEPLOYMENT_SPEC.md",
+      "accessCount": 1,
+      "lastAccessed": 1775568137223,
+      "type": "file"
+    },
+    {
+      "path": "docs/nginx-sshproxy.conf",
+      "accessCount": 1,
+      "lastAccessed": 1775568694322,
       "type": "file"
     }
   ],

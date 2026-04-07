@@ -123,6 +123,13 @@ class TunnelConfig:
     reconnect_max_retries: int = 10  # 最大重连次数
     reconnect_base_delay: float = 1.0  # 基础重连延迟(秒)
     reconnect_max_delay: float = 60.0  # 最大重连延迟(秒)
+    # 超时配置
+    ssh_timeout: int = 10              # SSH连接超时(秒)
+    ssh_banner_timeout: int = 15       # SSH握手超时
+    ssh_auth_timeout: int = 15         # 认证超时
+    socket_timeout: int = 30            # Socket读写超时
+    keepalive_interval: int = 10      # Keepalive间隔(秒，0=禁用)
+    health_check_interval: int = 30    # 健康检查间隔(秒)
 
     def get_password(self) -> str:
         """安全地获取密码"""
@@ -1281,7 +1288,9 @@ class SSHTunnel:
                 "hostname": self.config.ssh_host,
                 "port": self.config.ssh_port,
                 "username": self.config.ssh_username,
-                "timeout": 10
+                "timeout": self.config.ssh_timeout,
+                "banner_timeout": self.config.ssh_banner_timeout,
+                "auth_timeout": self.config.ssh_auth_timeout,
             }
             
             if self.config.ssh_key_file:

@@ -256,11 +256,17 @@ def register_routes(app: Flask):
                 ssh_key_file=data.get('ssh_key_file', ''),
                 local_host=data.get('local_host', '127.0.0.1'),
                 local_port=data['local_port'],
-                remote_host=data['remote_host'],
-                remote_port=data['remote_port'],
+                remote_host=data.get('remote_host', ''),
+                remote_port=data.get('remote_port', 0),
                 tunnel_type=data.get('tunnel_type', 'local'),
                 auto_start=data.get('auto_start', False),
-                auto_reconnect=data.get('auto_reconnect', True)
+                auto_reconnect=data.get('auto_reconnect', True),
+                ssh_timeout=data.get('ssh_timeout', 10),
+                ssh_banner_timeout=data.get('ssh_banner_timeout', 15),
+                ssh_auth_timeout=data.get('ssh_auth_timeout', 15),
+                socket_timeout=data.get('socket_timeout', 30),
+                keepalive_interval=data.get('keepalive_interval', 10),
+                health_check_interval=data.get('health_check_interval', 30),
             )
 
             # 添加到管理器
@@ -285,7 +291,13 @@ def register_routes(app: Flask):
                 "remote_port": tunnel_config.remote_port,
                 "tunnel_type": tunnel_config.tunnel_type,
                 "auto_start": tunnel_config.auto_start,
-                "auto_reconnect": tunnel_config.auto_reconnect
+                "auto_reconnect": tunnel_config.auto_reconnect,
+                "ssh_timeout": tunnel_config.ssh_timeout,
+                "ssh_banner_timeout": tunnel_config.ssh_banner_timeout,
+                "ssh_auth_timeout": tunnel_config.ssh_auth_timeout,
+                "socket_timeout": tunnel_config.socket_timeout,
+                "keepalive_interval": tunnel_config.keepalive_interval,
+                "health_check_interval": tunnel_config.health_check_interval,
             }
             config.setdefault('tunnels', []).append(tunnel_dict)
             _config_manager.save_config(config)
@@ -335,7 +347,9 @@ def register_routes(app: Flask):
             updateable_fields = [
                 'ssh_host', 'ssh_port', 'ssh_username', 'ssh_password',
                 'ssh_key_file', 'local_host', 'local_port', 'remote_host',
-                'remote_port', 'tunnel_type', 'auto_start', 'auto_reconnect'
+                'remote_port', 'tunnel_type', 'auto_start', 'auto_reconnect',
+                'ssh_timeout', 'ssh_banner_timeout', 'ssh_auth_timeout',
+                'socket_timeout', 'keepalive_interval', 'health_check_interval'
             ]
 
             # 先停止隧道

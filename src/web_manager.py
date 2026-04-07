@@ -11,13 +11,10 @@ SSHProxy Web管理接口
 版本: 1.0.0
 """
 
-import json
 import logging
 import os
 import threading
 import time
-from pathlib import Path
-from typing import Dict, List, Optional, Any
 
 from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
@@ -271,7 +268,8 @@ def register_routes(app: Flask):
             ]
 
             # 先停止隧道
-            was_running = _tunnel_manager.get_tunnel_status(tunnel_name).value == "已连接"
+            status = _tunnel_manager.get_tunnel_status(tunnel_name)
+            was_running = status and status.value == "已连接"
             if was_running:
                 _tunnel_manager.stop_tunnel(tunnel_name)
 
@@ -504,10 +502,10 @@ def register_routes(app: Flask):
             host = request.args.get('host', '127.0.0.1')
             port = request.args.get('port', type=int)
 
-            if not port:
+            if not port or not (1 <= port <= 65535):
                 return jsonify({
                     "success": False,
-                    "error": "Port parameter is required"
+                    "error": "Port must be between 1 and 65535"
                 }), 400
 
             from .ssh_tunnel import PortChecker, PortInfo

@@ -1089,10 +1089,14 @@ class HTTPProxyServer:
         try:
             channel = client_socket.ssh_channel
 
+            # 构建 select 监控的 socket 列表，channel 可能为 None
+            sockets_to_check = [client_socket] if channel is None else [client_socket, channel]
+            sockets_to_watch = sockets_to_check.copy()
+
             while not self.stop_event.is_set():
                 # 使用 select 检查可读的套接字
                 readable, _, exceptional = select.select(
-                    [client_socket, channel], [], [client_socket, channel], 1.0
+                    sockets_to_check, [], sockets_to_watch, 1.0
                 )
 
                 if exceptional:
@@ -1374,9 +1378,9 @@ class SSHTunnel:
                     self.config.socks5_bind_address,
                     self.config.local_port,
                     self.transport,
-                    auth_enabled=self.config.http_auth_enabled,
-                    username=self.config.http_username,
-                    password=self.config.http_password,
+                    auth_enabled=self.config.socks5_auth_enabled,
+                    username=self.config.socks5_username,
+                    password=self.config.socks5_password,
                     allowed_clients=allowed_clients
                 )
                 self.socks5_server.start()

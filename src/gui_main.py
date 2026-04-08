@@ -10,7 +10,7 @@ from PyQt5.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
 from PyQt5.QtCore import Qt, QTimer, QThread, pyqtSignal
 from PyQt5.QtGui import QIcon, QFont, QColor
 
-from .ssh_tunnel import TunnelManager, TunnelConfig, TunnelStatus, PortChecker, PortInfo, SSHTunnel
+from .ssh_tunnel import TunnelManager, TunnelConfig, TunnelStatus, PortChecker, PortInfo, SSHTunnel, NetworkTester
 from .config_manager import ConfigManager, DefaultConfigGenerator
 from .config_import_export import ConfigImportDialog, ConfigExportDialog
 from .logger import logger
@@ -466,18 +466,15 @@ class TunnelEditDialog(QDialog):
             # 在后台线程中测试连接
             def test_worker():
                 try:
-                    success = test_tunnel.test_connection()
+                    success = NetworkTester.test_connection(config.ssh_host, config.ssh_port)
                     test_dialog.hide()
-                    
+
                     if success:
-                        QMessageBox.information(self, "连接测试", 
-                            f"✓ 成功连接到 {config.ssh_host}\n\n"
-                            f"连接时间: {test_tunnel.metrics.connection_time:.2f}ms\n"
-                            f"延迟: {test_tunnel.metrics.latency:.2f}ms")
+                        QMessageBox.information(self, "连接测试",
+                            f"✓ 成功连接到 {config.ssh_host}")
                     else:
-                        error_msg = test_tunnel.error_message or "未知错误"
-                        QMessageBox.warning(self, "连接测试失败", 
-                            f"✗ 无法连接到 {config.ssh_host}\n\n错误信息: {error_msg}")
+                        QMessageBox.warning(self, "连接测试失败",
+                            f"✗ 无法连接到 {config.ssh_host}")
                 
                 except Exception as e:
                     test_dialog.hide()
@@ -616,7 +613,7 @@ class TunnelEditDialog(QDialog):
             self.ssh_host_edit.setText(self.tunnel_config.ssh_host)
             self.ssh_port_spin.setValue(self.tunnel_config.ssh_port)
             self.username_edit.setText(self.tunnel_config.ssh_username)
-            self.password_edit.setText(self.tunnel_config.ssh_password)
+            self.password_edit.setText("")  # 不填充密码，保护安全
             self.key_file_edit.setText(self.tunnel_config.ssh_key_file)
             self.local_host_edit.setText(self.tunnel_config.local_host)
             self.local_port_spin.setValue(self.tunnel_config.local_port)

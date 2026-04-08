@@ -135,12 +135,12 @@ def suppress_qt_warnings():
 
 def setup_environment():
     """完整的环境设置"""
-    print("[INFO] 设置Qt运行环境...")
-    
+    logger.info("设置Qt运行环境...")
+
     # 设置Qt环境变量
     env_vars = setup_qt_environment()
     logger.info(f"设置了 {len(env_vars)} 个环境变量")
-    
+
     # 返回警告过滤器
     return suppress_qt_warnings()
 
@@ -148,4 +148,4 @@ def setup_environment():
 if __name__ == "__main__":
     # 测试环境设置
     setup_environment()
-    print("Qt环境设置完成")
+    logger.info("Qt环境设置完成")

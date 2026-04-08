@@ -5,11 +5,11 @@
 ### 核心目标
 将 SSHProxy 优化为支持局域网多设备接入、安全可控的代理服务部署方案。
 
-### 当前状态
+### 当前状态 ✅
 - Docker 容器化部署已完成
-- `network_mode: host` 存在网络安全风险
-- Web 管理界面无认证保护
-- 代理服务无访问控制
+- ✅ 已改用 bridge 网络模式（docker-compose.yml）
+- ✅ Web 管理界面已添加 HTTP Basic 认证（web_manager.py）
+- ✅ 代理服务支持 IP 访问控制（SSHPROXY_ALLOWED_CLIENTS）
 
 ### 目标状态
 - 支持局域网设备通过 SOCKS5/HTTP CONNECT 代理接入
@@ -26,7 +26,7 @@
 | 端口 | 协议 | 用途 | 认证 |
 |------|------|------|------|
 | 1080 | SOCKS5 | 代理入口 | 可选用户名/密码 |
-| 8080 | HTTP CONNECT | HTTP 代理 | 可选用户名/密码 |
+| 9080→8080 | HTTP CONNECT | HTTP 代理（映射9080到容器内8080） | 可选用户名/密码 |
 | 8081 | HTTP REST API | Web 管理界面 | **必须** HTTP Basic |
 
 ### 2.2 Web 管理界面认证
@@ -98,7 +98,7 @@ services:
     network_mode: bridge  # 替换 host
     ports:
       - "1080:1080"   # SOCKS5
-      - "8080:8080"  # HTTP CONNECT
+      - "9080:8080"  # HTTP CONNECT（映射宿主机9080到容器内8080）
       - "8081:8081"   # Web UI
 ```
 

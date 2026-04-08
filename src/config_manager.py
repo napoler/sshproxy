@@ -105,10 +105,11 @@ class ConfigManager:
     def save_tunnels(self, tunnels: List[TunnelConfig]) -> bool:
         """保存隧道配置"""
         config = self.load_config()
-        
+
         tunnels_data = []
         for tunnel in tunnels:
             tunnel_data = {
+                # 基础连接信息
                 "name": tunnel.name,
                 "ssh_host": tunnel.ssh_host,
                 "ssh_port": tunnel.ssh_port,
@@ -118,17 +119,46 @@ class ConfigManager:
                 "local_host": tunnel.local_host,
                 "local_port": tunnel.local_port,
                 "remote_host": tunnel.remote_host,
-                "remote_port": tunnel.remote_port
+                "remote_port": tunnel.remote_port,
+                # 隧道类型和绑定
+                "tunnel_type": tunnel.tunnel_type,
+                "socks5_bind_address": tunnel.socks5_bind_address,
+                # SOCKS5认证
+                "socks5_auth_enabled": tunnel.socks5_auth_enabled,
+                "socks5_username": tunnel.socks5_username,
+                "socks5_password": tunnel.socks5_password,
+                # HTTP代理
+                "http_proxy_port": tunnel.http_proxy_port,
+                "http_auth_enabled": tunnel.http_auth_enabled,
+                "http_username": tunnel.http_username,
+                "http_password": tunnel.http_password,
+                # 连接配置
+                "max_connections": tunnel.max_connections,
+                "auto_start": tunnel.auto_start,
+                "auto_reconnect": tunnel.auto_reconnect,
+                "reconnect_max_retries": tunnel.reconnect_max_retries,
+                "reconnect_base_delay": tunnel.reconnect_base_delay,
+                "reconnect_max_delay": tunnel.reconnect_max_delay,
+                # 超时配置
+                "ssh_timeout": tunnel.ssh_timeout,
+                "ssh_banner_timeout": tunnel.ssh_banner_timeout,
+                "ssh_auth_timeout": tunnel.ssh_auth_timeout,
+                "socket_timeout": tunnel.socket_timeout,
+                "keepalive_interval": tunnel.keepalive_interval,
+                "health_check_interval": tunnel.health_check_interval,
+                # 高可用配置
+                "ha_mode": tunnel.ha_mode,
+                "ha_group_id": tunnel.ha_group_id,
+                "ha_priority": tunnel.ha_priority,
+                "ha_health_check_type": tunnel.ha_health_check_type,
+                "ha_health_check_url": tunnel.ha_health_check_url,
+                "ha_failover_threshold": tunnel.ha_failover_threshold,
+                "ha_recovery_threshold": tunnel.ha_recovery_threshold,
+                "ha_bind_local_address": tunnel.ha_bind_local_address,
             }
-            
-            # 添加SOCKS5相关字段
-            if hasattr(tunnel, 'tunnel_type'):
-                tunnel_data["tunnel_type"] = tunnel.tunnel_type
-            if hasattr(tunnel, 'socks5_bind_address'):
-                tunnel_data["socks5_bind_address"] = tunnel.socks5_bind_address
-                
+
             tunnels_data.append(tunnel_data)
-        
+
         config["tunnels"] = tunnels_data
         return self.save_config(config)
     
@@ -343,8 +373,8 @@ class DefaultConfigGenerator:
                 cgroup_content = f.read()
                 if "docker" in cgroup_content.lower():
                     return True
-        except:
-            pass
+        except Exception as e:
+            logger.debug(f"检测Docker环境失败: {e}")
         return False
 
     def is_first_run(self) -> bool:
@@ -362,7 +392,11 @@ class DefaultConfigGenerator:
                 tunnels = data.get("tunnels", [])
                 # 如果没有隧道配置，认为是首次运行
                 return len(tunnels) == 0
-        except:
+        except json.JSONDecodeError as e:
+            logger.warning(f"配置文件JSON解析失败: {e}，视为首次运行")
+            return True
+        except Exception as e:
+            logger.warning(f"检查首次运行状态失败: {e}，视为首次运行")
             return True
 
     def generate_default_config(self) -> Dict[str, Any]:

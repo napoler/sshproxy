@@ -103,20 +103,26 @@
   "hotPaths": [
     {
       "path": "src/ssh_tunnel.py",
-      "accessCount": 100,
-      "lastAccessed": 1775637559704,
+      "accessCount": 130,
+      "lastAccessed": 1775638888972,
       "type": "file"
     },
     {
       "path": "src/web_manager.py",
-      "accessCount": 73,
-      "lastAccessed": 1775637559574,
+      "accessCount": 77,
+      "lastAccessed": 1775638347402,
       "type": "file"
     },
     {
       "path": "src/gui_main.py",
-      "accessCount": 56,
-      "lastAccessed": 1775637542927,
+      "accessCount": 70,
+      "lastAccessed": 1775638409291,
+      "type": "file"
+    },
+    {
+      "path": "src/config_manager.py",
+      "accessCount": 24,
+      "lastAccessed": 1775638947966,
       "type": "file"
     },
     {
@@ -139,8 +145,8 @@
     },
     {
       "path": "src",
-      "accessCount": 14,
-      "lastAccessed": 1775637546154,
+      "accessCount": 15,
+      "lastAccessed": 1775638748919,
       "type": "directory"
     },
     {
@@ -165,12 +171,6 @@
       "path": "Dockerfile",
       "accessCount": 7,
       "lastAccessed": 1775568083481,
-      "type": "file"
-    },
-    {
-      "path": "src/config_manager.py",
-      "accessCount": 6,
-      "lastAccessed": 1775637508277,
       "type": "file"
     },
     {

@@ -149,8 +149,9 @@ class TunnelConfig:
         if self.ssh_password.startswith("enc:"):
             try:
                 return self._decrypt_password(self.ssh_password[4:])
-            except Exception:
-                # 解密失败，返回空字符串
+            except Exception as e:
+                # 解密失败，记录日志并返回空字符串
+                logger.error(f"密码解密失败: {e}")
                 return ""
         
         return self.ssh_password

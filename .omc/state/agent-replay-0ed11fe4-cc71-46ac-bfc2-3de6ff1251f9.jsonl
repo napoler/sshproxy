@@ -13,3 +13,6 @@
 {"t":0,"agent":"a37bce1","agent_type":"general-purpose","event":"agent_start","parent_mode":"none"}
 {"t":0,"agent":"ab92f72","agent_type":"general-purpose","event":"agent_stop","success":true,"duration_ms":69730}
 {"t":0,"agent":"a37bce1","agent_type":"general-purpose","event":"agent_stop","success":true,"duration_ms":121035}
+{"t":0,"agent":"a636334","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"aa4880d","agent_type":"unknown","event":"agent_stop","success":true}
+{"t":0,"agent":"a2822ff","agent_type":"unknown","event":"agent_stop","success":true}

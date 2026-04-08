@@ -62,8 +62,9 @@ python main.py --config /path/to/tunnels.json
 ## 核心模块
 
 ### src/ssh_tunnel.py
+- `PasswordDecryptionError(Exception)`: 密码解密失败异常
 - `TunnelStatus(Enum)`: 隧道状态枚举
-- `TunnelConfig(dataclass)`: 隧道配置（含加密密码存取）
+- `TunnelConfig(dataclass)`: 隧道配置（含 Fernet 加密密码存取）
 - `SSHTunnel`: 单隧道管理类，start/stop/is_active/get_metrics
 - `TunnelManager`: 多隧道管理器，add/remove/start_all/stop_all
 - `PortChecker`: 端口检测，check_port_occupied/find_available_port

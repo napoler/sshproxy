@@ -21,6 +21,11 @@ from enum import Enum
 logger = logging.getLogger('sshproxy')
 
 
+class PasswordDecryptionError(Exception):
+    """密码解密失败时抛出的异常，明确区分不同失败原因"""
+    pass
+
+
 def _check_ip_access(client_ip: str, allowed_clients: str) -> bool:
     """检查客户端IP是否在允许列表中
 
@@ -141,19 +146,21 @@ class TunnelConfig:
     ha_bind_local_address: str = ""  # 负载均衡时本地绑定地址（用于active_active模式多出口）
 
     def get_password(self) -> str:
-        """安全地获取密码"""
+        """安全地获取密码
+
+        Returns:
+            明文密码
+
+        Raises:
+            PasswordDecryptionError: 密码加密格式损坏无法解密时抛出
+        """
         if not self.ssh_password:
             return ""
-        
+
         # 如果密码是加密的，先解密
         if self.ssh_password.startswith("enc:"):
-            try:
-                return self._decrypt_password(self.ssh_password[4:])
-            except Exception as e:
-                # 解密失败，记录日志并返回空字符串
-                logger.error(f"密码解密失败: {e}")
-                return ""
-        
+            return self._decrypt_password(self.ssh_password[4:])
+
         return self.ssh_password
     
     def set_password(self, password: str):
@@ -162,40 +169,108 @@ class TunnelConfig:
             self.ssh_password = "enc:" + self._encrypt_password(password)
         else:
             self.ssh_password = ""
-    
+
     _fernet_instance = None
+
+    @classmethod
+    def _get_config_dir(cls) -> str:
+        """获取配置目录路径（与 tunnels.json 同目录）
+
+        优先级：
+        1. SSHPROXY_CONFIG_DIR 环境变量
+        2. 项目 config/ 目录（开发环境，与 ConfigManager 保持一致）
+        """
+        config_dir = os.environ.get('SSHPROXY_CONFIG_DIR')
+        if config_dir:
+            return config_dir
+        return os.path.join(os.path.dirname(os.path.dirname(__file__)), 'config')
+
+    @classmethod
+    def _get_key_file_path(cls) -> str:
+        """获取加密密钥文件路径（与 ConfigManager.tunnels.json 同目录）"""
+        return os.path.join(cls._get_config_dir(), 'encryption_key')
 
     @classmethod
     def _get_fernet(cls) -> 'Fernet':
         """获取Fernet加密实例（延迟初始化以避免启动时加密库未就绪）"""
         if cls._fernet_instance is None:
             from cryptography.fernet import Fernet
-            # 从环境变量获取密钥，或使用默认密钥（仅用于开发环境）
+
+            # 1. 优先从环境变量获取密钥
             key = os.environ.get('SSHPROXY_FERNET_KEY')
             if key:
                 cls._fernet_instance = Fernet(key.encode() if isinstance(key, str) else key)
-            else:
-                # 生成默认密钥（仅用于开发环境，生产环境必须设置真实密钥）
-                cls._fernet_instance = Fernet(Fernet.generate_key())
+                return cls._fernet_instance
+
+            # 2. 从持久化文件加载密钥
+            saved_key = cls._load_encryption_key()
+            if saved_key:
+                cls._fernet_instance = Fernet(saved_key)
+                return cls._fernet_instance
+
+            # 3. 生成新密钥并持久化
+            new_key = Fernet.generate_key()
+            cls._save_encryption_key(new_key)
+            cls._fernet_instance = Fernet(new_key)
+            return cls._fernet_instance
+
+        # 密钥已存在，直接返回（处理 _fernet_instance 已被设置的情况）
         return cls._fernet_instance
 
-    def _encrypt_password(self, password: str) -> str:
-        """使用Fernet加密密码"""
+    @classmethod
+    def _load_encryption_key(cls) -> Optional[bytes]:
+        """从文件加载加密密钥"""
+        key_path = cls._get_key_file_path()
+        if not os.path.exists(key_path):
+            return None
         try:
-            fernet = self._get_fernet()
-            return fernet.encrypt(password.encode()).decode()
-        except Exception:
-            # 加密失败时使用旧方法作为后备（兼容旧配置）
-            salt = "sshproxy_salt_2024"
-            return base64.b64encode((password + salt).encode()).decode()
+            with open(key_path, 'rb') as f:
+                return f.read()
+        except Exception as e:
+            logger.warning(f"无法加载加密密钥文件: {e}")
+            return None
+
+    @classmethod
+    def _save_encryption_key(cls, key: bytes) -> bool:
+        """保存加密密钥到文件"""
+        key_path = cls._get_key_file_path()
+        try:
+            os.makedirs(os.path.dirname(key_path), exist_ok=True)
+            with open(key_path, 'wb') as f:
+                f.write(key)
+            os.chmod(key_path, 0o600)
+            logger.info("加密密钥已保存")
+            return True
+        except Exception as e:
+            logger.error(f"无法保存加密密钥: {e}")
+            return False
+
+    def _encrypt_password(self, password: str) -> str:
+        """使用Fernet加密密码
+
+        Raises:
+            Exception: 加密库操作失败时抛出底层异常
+        """
+        fernet = self._get_fernet()
+        return fernet.encrypt(password.encode()).decode()
 
     def _decrypt_password(self, encrypted: str) -> str:
-        """使用Fernet解密密码"""
+        """使用Fernet解密密码，支持向后兼容旧格式
+
+        1. 尝试 Fernet 解密（当前格式）
+        2. 失败时尝试旧 base64+salt 格式（向后兼容）
+
+        Args:
+            encrypted: 已加密的密码字符串
+
+        Returns:
+            解密后的明文密码
+        """
+        fernet = self._get_fernet()
         try:
-            fernet = self._get_fernet()
             return fernet.decrypt(encrypted.encode()).decode()
         except Exception:
-            # 解密失败时尝试旧方法（兼容旧配置）
+            # 回退到旧 base64+salt 格式（向后兼容）
             try:
                 decoded = base64.b64decode(encrypted.encode()).decode()
                 salt = "sshproxy_salt_2024"
@@ -203,8 +278,15 @@ class TunnelConfig:
                     return decoded[:-len(salt)]
                 return decoded
             except Exception:
-                return ""
-    
+                tunnel_name = getattr(self, 'name', 'unknown')
+                logger.warning(
+                    f"[SECURITY] 密码解密失败，隧道: {tunnel_name}，"
+                    f"Fernet 和旧格式均失败，请检查密码是否已变更"
+                )
+                raise PasswordDecryptionError(
+                    f"密码解密失败，可能是密码已变更或加密数据损坏，隧道: {tunnel_name}"
+                )
+
     def __post_init__(self):
         if not self.name:
             raise ValueError("隧道名称不能为空")

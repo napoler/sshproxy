@@ -1,7 +1,7 @@
 {
-  "tool_name": "Grep",
-  "tool_input_preview": "{\"pattern\":\"class NetworkTester\",\"path\":\"/mnt/data/dev/sshproxy/src/ssh_tunnel.py\",\"output_mode\":\"content\"}",
-  "error": "spawn ETXTBSY",
-  "timestamp": "2026-04-08T08:51:18.559Z",
-  "retry_count": 1
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"python3 -c \\\"\\nimport sys\\nimport os\\n\\n# 清理可能存在的旧密钥文件\\nkey_file = '/mnt/data/dev/sshproxy/config/encryption_key'\\nif os.path.exists(key_file):\\n    os.remove(key_file)\\n\\n# 重新导入确保使用新代码\\ni...",
+  "error": "Exit code 1\nTraceback (most recent call last):\n  File \"<string>\", line 17, in <module>\n    from src.ssh_tunnel import SSHTunnel, TunnelConfig, Fernet\nImportError: cannot import name 'Fernet' from 'src.ssh_tunnel' (/mnt/data/dev/sshproxy/src/ssh_tunnel.py)",
+  "timestamp": "2026-04-08T09:50:53.352Z",
+  "retry_count": 3
 }

@@ -1,62 +1,87 @@
 {
   "agents": [
     {
-      "agent_id": "acec1438fc0789db7",
-      "agent_type": "everything-claude-code:architect",
-      "started_at": "2026-04-08T08:38:03.275Z",
+      "agent_id": "a5a4c990e64a8b2af",
+      "agent_type": "oh-my-claudecode:architect",
+      "started_at": "2026-04-08T09:16:02.643Z",
       "parent_mode": "none",
       "status": "completed",
-      "completed_at": "2026-04-08T08:40:51.273Z",
-      "duration_ms": 167998
+      "completed_at": "2026-04-08T09:23:30.408Z",
+      "duration_ms": 447765
     },
     {
-      "agent_id": "a30c095f2d9778ade",
-      "agent_type": "everything-claude-code:security-reviewer",
-      "started_at": "2026-04-08T08:38:03.680Z",
+      "agent_id": "ab61a26fa9a063453",
+      "agent_type": "oh-my-claudecode:security-reviewer",
+      "started_at": "2026-04-08T09:16:03.143Z",
       "parent_mode": "none",
       "status": "completed",
-      "completed_at": "2026-04-08T08:38:06.625Z",
-      "duration_ms": 2945
+      "completed_at": "2026-04-08T09:19:49.088Z",
+      "duration_ms": 225945
     },
     {
-      "agent_id": "a7f3ac3cd0bd04627",
-      "agent_type": "everything-claude-code:code-reviewer",
-      "started_at": "2026-04-08T08:38:03.827Z",
+      "agent_id": "ad098426be257202c",
+      "agent_type": "oh-my-claudecode:code-reviewer",
+      "started_at": "2026-04-08T09:16:03.282Z",
       "parent_mode": "none",
       "status": "completed",
-      "completed_at": "2026-04-08T08:41:01.898Z",
-      "duration_ms": 178071
+      "completed_at": "2026-04-08T09:20:54.515Z",
+      "duration_ms": 291233
     },
     {
-      "agent_id": "ac9fc0d3da1340f38",
-      "agent_type": "oh-my-claudecode:analyst",
-      "started_at": "2026-04-08T08:38:17.389Z",
-      "parent_mode": "none",
-      "status": "completed",
-      "completed_at": "2026-04-08T08:41:31.784Z",
-      "duration_ms": 194395
-    },
-    {
-      "agent_id": "ab92f727611bdb328",
+      "agent_id": "a3dc2900126196cb7",
       "agent_type": "general-purpose",
-      "started_at": "2026-04-08T08:42:18.848Z",
+      "started_at": "2026-04-08T09:17:03.644Z",
       "parent_mode": "none",
       "status": "completed",
-      "completed_at": "2026-04-08T08:43:28.578Z",
-      "duration_ms": 69730
+      "completed_at": "2026-04-08T09:19:13.299Z",
+      "duration_ms": 129655
     },
     {
-      "agent_id": "a37bce158d04af947",
+      "agent_id": "a6733db8e37e5d37f",
       "agent_type": "general-purpose",
-      "started_at": "2026-04-08T08:42:18.928Z",
+      "started_at": "2026-04-08T09:17:03.846Z",
       "parent_mode": "none",
       "status": "completed",
-      "completed_at": "2026-04-08T08:44:19.963Z",
-      "duration_ms": 121035
+      "completed_at": "2026-04-08T09:19:56.153Z",
+      "duration_ms": 172307
+    },
+    {
+      "agent_id": "a5a561b2acb9b65d2",
+      "agent_type": "oh-my-claudecode:security-reviewer",
+      "started_at": "2026-04-08T09:32:43.646Z",
+      "parent_mode": "none",
+      "status": "running"
+    },
+    {
+      "agent_id": "aa5ab6eb37eec8839",
+      "agent_type": "oh-my-claudecode:security-reviewer",
+      "started_at": "2026-04-08T09:32:43.672Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-04-08T09:45:33.465Z",
+      "duration_ms": 769793
+    },
+    {
+      "agent_id": "a4f57e293ccf23752",
+      "agent_type": "oh-my-claudecode:code-reviewer",
+      "started_at": "2026-04-08T09:32:43.694Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-04-08T09:37:56.500Z",
+      "duration_ms": 312806
+    },
+    {
+      "agent_id": "afa6a2123793ae4d7",
+      "agent_type": "oh-my-claudecode:security-reviewer",
+      "started_at": "2026-04-08T09:32:43.741Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-04-08T09:36:46.224Z",
+      "duration_ms": 242483
     }
   ],
-  "total_spawned": 5,
-  "total_completed": 6,
+  "total_spawned": 6,
+  "total_completed": 8,
   "total_failed": 0,
-  "last_updated": "2026-04-08T08:58:31.265Z"
+  "last_updated": "2026-04-08T09:48:45.491Z"
 }

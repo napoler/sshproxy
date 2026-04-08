@@ -10,7 +10,7 @@ from PyQt5.QtWidgets import (QApplication, QMainWindow, QWidget, QVBoxLayout,
 from PyQt5.QtCore import Qt, QTimer, QThread, pyqtSignal
 from PyQt5.QtGui import QIcon, QFont, QColor
 
-from .ssh_tunnel import TunnelManager, TunnelConfig, TunnelStatus, PortChecker, PortInfo, SSHTunnel, NetworkTester
+from .ssh_tunnel import TunnelManager, TunnelConfig, TunnelStatus, PortChecker, PortInfo, SSHTunnel, NetworkTester, PasswordDecryptionError
 from .config_manager import ConfigManager, DefaultConfigGenerator
 from .config_import_export import ConfigImportDialog, ConfigExportDialog
 from .logger import logger
@@ -811,7 +811,16 @@ class TunnelEditDialog(QDialog):
         )
 
         # 验证密码或密钥文件
-        if not config.get_password() and not config.ssh_key_file:
+        try:
+            has_password = bool(config.get_password())
+        except PasswordDecryptionError:
+            # 密码解密失败时，提示用户重新输入密码
+            raise ValueError(
+                "密码解密失败，可能是密码已变更或加密数据损坏。"
+                "请重新输入密码后保存。"
+            )
+
+        if not has_password and not config.ssh_key_file:
             raise ValueError("必须提供SSH密码或密钥文件")
 
         return config

@@ -46,9 +46,10 @@ def _init_auth():
 @auth.verify_password
 def verify_password(username, password):
     """验证 HTTP Basic 认证凭证"""
-    # 如果未配置认证，则允许访问（但会记录警告）
+    # 如果未配置认证，则拒绝访问（安全加固）
     if not _web_username or not _web_password:
-        return True
+        logger.error("Web管理界面认证未配置，拒绝访问。请设置 SSHPROXY_WEB_USERNAME 和 SSHPROXY_WEB_PASSWORD 环境变量。")
+        return False
     return username == _web_username and password == _web_password
 
 # 全局TunnelManager实例（由main.py设置）

@@ -1,7 +1,7 @@
 {
-  "tool_name": "Bash",
-  "tool_input_preview": "{\"command\":\"docker compose down 2>/dev/null; docker compose up -d && sleep 3 && docker compose logs --tail=15\",\"timeout\":30000,\"description\":\"Restart Docker with new port mapping\"}",
-  "error": "Exit code 1\n Network sshproxy_sshproxy_network Creating \n Network sshproxy_sshproxy_network Created \n Container sshproxy Creating \n Container sshproxy Created \n Container sshproxy Starting \nError response from daemon: failed to set up container networking: driver failed programming external connectivity on endpoint sshproxy (333634a5f7b5204d4f697b0ac2e4dea6e6c1d850a385fb239964e66611f2ecfd): Bind for 0.0.0.0:8082 failed: port is already allocated",
-  "timestamp": "2026-04-07T16:12:14.860Z",
-  "retry_count": 1
+  "tool_name": "Read",
+  "tool_input_preview": "{\"file_path\":\"/tmp/claude-1000/-mnt-data-dev-sshproxy/0ed11fe4-cc71-46ac-bfc2-3de6ff1251f9/tasks/acec1438fc0789db7.output\"}",
+  "error": "File content (344.3KB) exceeds maximum allowed size (256KB). Use offset and limit parameters to read specific portions of the file, or search for specific content instead of reading the whole file.",
+  "timestamp": "2026-04-08T08:42:59.412Z",
+  "retry_count": 5
 }

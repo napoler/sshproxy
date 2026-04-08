@@ -103,33 +103,45 @@
   "hotPaths": [
     {
       "path": "src/ssh_tunnel.py",
-      "accessCount": 90,
-      "lastAccessed": 1775578724071,
+      "accessCount": 100,
+      "lastAccessed": 1775637559704,
       "type": "file"
     },
     {
       "path": "src/web_manager.py",
-      "accessCount": 63,
-      "lastAccessed": 1775580833856,
+      "accessCount": 73,
+      "lastAccessed": 1775637559574,
       "type": "file"
     },
     {
       "path": "src/gui_main.py",
-      "accessCount": 41,
-      "lastAccessed": 1775576033980,
+      "accessCount": 56,
+      "lastAccessed": 1775637542927,
       "type": "file"
     },
     {
+      "path": "",
+      "accessCount": 22,
+      "lastAccessed": 1775637546418,
+      "type": "directory"
+    },
+    {
       "path": "main.py",
-      "accessCount": 19,
-      "lastAccessed": 1775559193018,
+      "accessCount": 20,
+      "lastAccessed": 1775637516887,
       "type": "file"
     },
     {
       "path": "docker-compose.yml",
-      "accessCount": 15,
-      "lastAccessed": 1775578341703,
+      "accessCount": 19,
+      "lastAccessed": 1775633669971,
       "type": "file"
+    },
+    {
+      "path": "src",
+      "accessCount": 14,
+      "lastAccessed": 1775637546154,
+      "type": "directory"
     },
     {
       "path": "static/index.html",
@@ -138,15 +150,15 @@
       "type": "file"
     },
     {
-      "path": "",
-      "accessCount": 11,
-      "lastAccessed": 1775560091497,
-      "type": "directory"
+      "path": "requirements.txt",
+      "accessCount": 10,
+      "lastAccessed": 1775631928183,
+      "type": "file"
     },
     {
-      "path": "requirements.txt",
+      "path": "docs/LAN_DEPLOYMENT_SPEC.md",
       "accessCount": 8,
-      "lastAccessed": 1775578400545,
+      "lastAccessed": 1775637524480,
       "type": "file"
     },
     {
@@ -156,15 +168,27 @@
       "type": "file"
     },
     {
-      "path": "src",
-      "accessCount": 7,
-      "lastAccessed": 1775580807725,
-      "type": "directory"
+      "path": "src/config_manager.py",
+      "accessCount": 6,
+      "lastAccessed": 1775637508277,
+      "type": "file"
     },
     {
       "path": "docker-compose.lan.yml",
       "accessCount": 5,
       "lastAccessed": 1775570333152,
+      "type": "file"
+    },
+    {
+      "path": "src/qt_environment.py",
+      "accessCount": 4,
+      "lastAccessed": 1775632084391,
+      "type": "directory"
+    },
+    {
+      "path": "README.md",
+      "accessCount": 4,
+      "lastAccessed": 1775637507024,
       "type": "file"
     },
     {
@@ -174,21 +198,69 @@
       "type": "file"
     },
     {
-      "path": "src/config_manager.py",
+      "path": "docs",
       "accessCount": 3,
-      "lastAccessed": 1775575822338,
+      "lastAccessed": 1775637506785,
+      "type": "directory"
+    },
+    {
+      "path": "docs/DEPLOYMENT_GUIDE.md",
+      "accessCount": 3,
+      "lastAccessed": 1775637524759,
       "type": "file"
     },
     {
-      "path": "docs/LAN_DEPLOYMENT_SPEC.md",
-      "accessCount": 1,
-      "lastAccessed": 1775568137223,
+      "path": "src/config_import_export.py",
+      "accessCount": 2,
+      "lastAccessed": 1775637545831,
       "type": "file"
     },
     {
       "path": "docs/nginx-sshproxy.conf",
       "accessCount": 1,
       "lastAccessed": 1775568694322,
+      "type": "file"
+    },
+    {
+      "path": "docs/PROJECT_OVERVIEW.md",
+      "accessCount": 1,
+      "lastAccessed": 1775591525564,
+      "type": "file"
+    },
+    {
+      "path": "docs/DEVELOPMENT.md",
+      "accessCount": 1,
+      "lastAccessed": 1775591525778,
+      "type": "file"
+    },
+    {
+      "path": "src/help_dialog.py",
+      "accessCount": 1,
+      "lastAccessed": 1775632053385,
+      "type": "directory"
+    },
+    {
+      "path": "debian/sshproxy/usr/share/doc/sshproxy/README.md",
+      "accessCount": 1,
+      "lastAccessed": 1775633626851,
+      "type": "file"
+    },
+    {
+      "path": "CLAUDE.md",
+      "accessCount": 1,
+      "lastAccessed": 1775637506568,
+      "type": "file"
+    },
+    {
+      "path": "src/error_handler.py",
+      "accessCount": 1,
+      "lastAccessed": 1775637528507,
+      "type": "file"
+    },
+    {
+      "path": "src/logger.py",
+      "accessCount": 1,
+      "lastAccessed": 1775637528751,
       "type": "file"
     }
   ],

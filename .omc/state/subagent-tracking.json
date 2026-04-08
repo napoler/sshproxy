@@ -1,17 +1,62 @@
 {
   "agents": [
     {
-      "agent_id": "a054017ed1222d096",
-      "agent_type": "oh-my-claudecode:code-reviewer",
-      "started_at": "2026-04-07T10:38:34.334Z",
+      "agent_id": "acec1438fc0789db7",
+      "agent_type": "everything-claude-code:architect",
+      "started_at": "2026-04-08T08:38:03.275Z",
       "parent_mode": "none",
       "status": "completed",
-      "completed_at": "2026-04-07T10:46:04.406Z",
-      "duration_ms": 450072
+      "completed_at": "2026-04-08T08:40:51.273Z",
+      "duration_ms": 167998
+    },
+    {
+      "agent_id": "a30c095f2d9778ade",
+      "agent_type": "everything-claude-code:security-reviewer",
+      "started_at": "2026-04-08T08:38:03.680Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-04-08T08:38:06.625Z",
+      "duration_ms": 2945
+    },
+    {
+      "agent_id": "a7f3ac3cd0bd04627",
+      "agent_type": "everything-claude-code:code-reviewer",
+      "started_at": "2026-04-08T08:38:03.827Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-04-08T08:41:01.898Z",
+      "duration_ms": 178071
+    },
+    {
+      "agent_id": "ac9fc0d3da1340f38",
+      "agent_type": "oh-my-claudecode:analyst",
+      "started_at": "2026-04-08T08:38:17.389Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-04-08T08:41:31.784Z",
+      "duration_ms": 194395
+    },
+    {
+      "agent_id": "ab92f727611bdb328",
+      "agent_type": "general-purpose",
+      "started_at": "2026-04-08T08:42:18.848Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-04-08T08:43:28.578Z",
+      "duration_ms": 69730
+    },
+    {
+      "agent_id": "a37bce158d04af947",
+      "agent_type": "general-purpose",
+      "started_at": "2026-04-08T08:42:18.928Z",
+      "parent_mode": "none",
+      "status": "completed",
+      "completed_at": "2026-04-08T08:44:19.963Z",
+      "duration_ms": 121035
     }
   ],
-  "total_spawned": 1,
-  "total_completed": 1,
+  "total_spawned": 5,
+  "total_completed": 6,
   "total_failed": 0,
-  "last_updated": "2026-04-07T16:53:10.804Z"
+  "last_updated": "2026-04-08T08:44:20.067Z"
 }

@@ -35,8 +35,8 @@ class Logger:
                 temp_log_dir = os.path.join(tempfile.gettempdir(), "sshproxy_logs")
                 os.makedirs(temp_log_dir, exist_ok=True)
                 self.log_dir = temp_log_dir
-                # 注意：此时logger尚未设置完成，仅使用print输出警告
-                print(f"警告: 无法创建系统日志目录，使用临时目录: {temp_log_dir}")
+                # 使用 logging 模块输出警告（logging 已在模块顶部导入）
+                logging.warning(f"无法创建系统日志目录，使用临时目录: {temp_log_dir}")
     
     def _setup_logger(self):
         """设置日志记录器"""

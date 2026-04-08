@@ -1626,7 +1626,7 @@ class MainWindow(QMainWindow):
             s.connect(("8.8.8.8", 80))
             local_ip = s.getsockname()[0]
             s.close()
-        except:
+        except Exception:
             local_ip = "127.0.0.1"
         
         # 判断隧道类型和服务类型

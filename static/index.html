@@ -319,6 +319,7 @@
                     <div class="label">错误</div>
                 </div>
                 <button class="btn btn-secondary" onclick="refreshAll()">🔄 刷新</button>
+                <button class="btn btn-secondary btn-sm" onclick="logout()">退出</button>
             </div>
         </div>
 
@@ -406,6 +407,34 @@
         </div>
     </div>
 
+    <!-- 登录模态框 -->
+    <div id="loginModal" class="modal" style="display:flex;">
+        <div class="modal-content" style="width:400px;">
+            <div class="modal-header">
+                <h3>🔐 登录</h3>
+            </div>
+            <div id="loginMessage"></div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label>用户名</label>
+                    <input type="text" id="loginUsername" required autocomplete="username">
+                </div>
+                <div class="form-group">
+                    <label>密码</label>
+                    <input type="password" id="loginPassword" required autocomplete="current-password">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <input type="checkbox" id="rememberMe"> 记住登录状态
+                    </label>
+                </div>
+                <div style="display:flex;gap:10px;margin-top:20px;">
+                    <button type="submit" class="btn btn-primary" style="flex:1;">登录</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- 添加/编辑隧道模态框 -->
     <div id="tunnelModal" class="modal">
         <div class="modal-content">
@@ -453,8 +482,18 @@
                 </div>
                 <div class="form-row">
                     <div class="form-group">
+                        <label>本地主机</label>
+                        <input type="text" id="localHost" value="127.0.0.1" placeholder="例如: 127.0.0.1">
+                    </div>
+                    <div class="form-group">
                         <label>本地端口 *</label>
                         <input type="number" id="localPort" required placeholder="例如: 8080">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>远程主机</label>
+                        <input type="text" id="remoteHost" value="127.0.0.1" placeholder="例如: 127.0.0.1">
                     </div>
                     <div class="form-group">
                         <label>远程端口 *</label>
@@ -512,9 +551,81 @@
         let tunnels = {};
         let autoRefresh = null;
 
+        // 登录管理
+        function initLogin() {
+            const stored = localStorage.getItem('sshproxy_auth');
+            if (stored) {
+                try {
+                    const creds = JSON.parse(atob(stored));
+                    if (creds.username && creds.password) {
+                        document.getElementById('loginUsername').value = creds.username;
+                        document.getElementById('loginPassword').value = creds.password;
+                        document.getElementById('rememberMe').checked = !!creds.remember;
+                        if (creds.remember) {
+                            submitLogin(creds.username, creds.password, true);
+                            return;
+                        }
+                    }
+                } catch(e) {
+                    localStorage.removeItem('sshproxy_auth');
+                }
+            }
+            document.getElementById('loginModal').classList.add('active');
+        }
+
+        function submitLogin(username, password, remember) {
+            const encoded = btoa(encodeURIComponent(username + ':' + password));
+            if (remember) {
+                localStorage.setItem('sshproxy_auth', btoa(JSON.stringify({
+                    username: username,
+                    password: password,
+                    remember: true
+                })));
+            } else {
+                sessionStorage.setItem('sshproxy_auth', encoded);
+            }
+            document.getElementById('loginModal').classList.remove('active');
+        }
+
+        function logout() {
+            localStorage.removeItem('sshproxy_auth');
+            sessionStorage.removeItem('sshproxy_auth');
+            location.reload();
+        }
+
+        function getAuthHeader() {
+            const stored = localStorage.getItem('sshproxy_auth');
+            if (stored) {
+                try {
+                    const creds = JSON.parse(atob(stored));
+                    if (creds.username && creds.password) {
+                        return btoa(encodeURIComponent(creds.username + ':' + creds.password));
+                    }
+                } catch(e) {}
+            }
+            const session = sessionStorage.getItem('sshproxy_auth');
+            if (session) {
+                return session;
+            }
+            return null;
+        }
+
+        // 登录表单提交
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const username = document.getElementById('loginUsername').value;
+            const password = document.getElementById('loginPassword').value;
+            const remember = document.getElementById('rememberMe').checked;
+            submitLogin(username, password, remember);
+            loadTunnels();
+            loadSettings();
+            loadLogs();
+        });
+
         // 初始化
         document.addEventListener('DOMContentLoaded', () => {
             initTabs();
+            initLogin();
             loadTunnels();
             loadSettings();
             loadLogs();
@@ -538,8 +649,21 @@
         async function apiRequest(url, method = 'GET', body = null) {
             try {
                 const options = { method, headers: { 'Content-Type': 'application/json' } };
+                const auth = getAuthHeader();
+                if (auth) {
+                    options.headers['Authorization'] = 'Basic ' + auth;
+                }
                 if (body) options.body = JSON.stringify(body);
                 const resp = await fetch(API_BASE + url, options);
+                
+                // Handle 401 - credential expired or wrong
+                if (resp.status === 401) {
+                    localStorage.removeItem('sshproxy_auth');
+                    sessionStorage.removeItem('sshproxy_auth');
+                    document.getElementById('loginModal').classList.add('active');
+                    throw new Error('认证失败，请重新登录');
+                }
+                
                 const data = await resp.json();
                 if (!data.success) throw new Error(data.error || 'Request failed');
                 return data;
@@ -580,22 +704,23 @@
                                    t.status === '错误' ? 'status-error' : 'status-stopped';
                 const connecting = t.status === '连接中' ? 'connecting' : '';
 
+                const safeName = escapeHtml(name);
                 return `
                 <tr>
-                    <td><strong>${name}</strong></td>
+                    <td><strong>${safeName}</strong></td>
                     <td>${t.config.ssh_host}:${t.config.ssh_port}</td>
                     <td>${t.config.local_port}</td>
                     <td>${t.config.remote_host}:${t.config.remote_port}</td>
                     <td>${t.config.tunnel_type}</td>
-                    <td><span class="status-badge ${statusClass} ${connecting}">${t.status}</span></td>
+                    <td><span class="status-badge ${statusClass} ${connecting}">${escapeHtml(t.status)}</span></td>
                     <td class="actions">
                         ${t.status === '已连接' ?
-                            `<button class="btn btn-warning btn-sm" onclick="stopTunnel('${name}')">停止</button>` :
-                            `<button class="btn btn-success btn-sm" onclick="startTunnel('${name}')">启动</button>`
+                            `<button class="btn btn-warning btn-sm" onclick="stopTunnel('${safeName}')">停止</button>` :
+                            `<button class="btn btn-success btn-sm" onclick="startTunnel('${safeName}')">启动</button>`
                         }
-                        <button class="btn btn-secondary btn-sm" onclick="restartTunnel('${name}')">重启</button>
-                        <button class="btn btn-primary btn-sm" onclick="editTunnel('${name}')">编辑</button>
-                        <button class="btn btn-danger btn-sm" onclick="deleteTunnel('${name}')">删除</button>
+                        <button class="btn btn-secondary btn-sm" onclick="restartTunnel('${safeName}')">重启</button>
+                        <button class="btn btn-primary btn-sm" onclick="editTunnel('${safeName}')">编辑</button>
+                        <button class="btn btn-danger btn-sm" onclick="deleteTunnel('${safeName}')">删除</button>
                     </td>
                 </tr>`;
             }).join('');
@@ -690,7 +815,10 @@
         // 编辑隧道
         async function editTunnel(name) {
             const t = tunnels[name];
-            if (!t) return;
+            if (!t) {
+                showMessage('error', `隧道 '${name}' 不存在或尚未加载`);
+                return;
+            }
 
             document.getElementById('modalTitle').textContent = '编辑隧道';
             document.getElementById('editTunnelName').value = name;
@@ -698,7 +826,9 @@
             document.getElementById('sshHost').value = t.config.ssh_host;
             document.getElementById('sshPort').value = t.config.ssh_port;
             document.getElementById('sshUsername').value = t.config.ssh_username;
+            document.getElementById('localHost').value = t.config.local_host || '127.0.0.1';
             document.getElementById('localPort').value = t.config.local_port;
+            document.getElementById('remoteHost').value = t.config.remote_host || '127.0.0.1';
             document.getElementById('remotePort').value = t.config.remote_port;
             document.getElementById('tunnelType').value = t.config.tunnel_type;
             document.getElementById('autoStart').value = t.config.auto_start.toString();
@@ -734,7 +864,9 @@
                 ssh_username: document.getElementById('sshUsername').value,
                 ssh_password: document.getElementById('sshPassword').value,
                 ssh_key_file: document.getElementById('sshKeyFile').value,
+                local_host: document.getElementById('localHost').value || '127.0.0.1',
                 local_port: parseInt(document.getElementById('localPort').value),
+                remote_host: document.getElementById('remoteHost').value || '127.0.0.1',
                 remote_port: parseInt(document.getElementById('remotePort').value),
                 tunnel_type: document.getElementById('tunnelType').value,
                 auto_start: document.getElementById('autoStart').value === 'true',
@@ -765,7 +897,11 @@
         // 显示消息
         function showMessage(type, text) {
             const box = document.getElementById('messageBox');
-            box.innerHTML = `<div class="${type}-msg">${text}</div>`;
+            const div = document.createElement('div');
+            div.className = `${type}-msg`;
+            div.textContent = text;  // 使用 textContent 防止 XSS
+            box.innerHTML = '';
+            box.appendChild(div);
             setTimeout(() => box.innerHTML = '', 3000);
         }
 

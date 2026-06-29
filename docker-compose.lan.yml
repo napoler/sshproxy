@@ -15,11 +15,11 @@ services:
     container_name: sshproxy_lan
     ports:
       # SOCKS5 代理端口
-      - "1080:1080"
-      # HTTP CONNECT 代理端口 (使用 8888 避免常见端口冲突)
-      - "8888:8080"
+      - "${LAN_SOCKS5_PORT:-1080}:1080"
+      # HTTP CONNECT 代理端口
+      - "${LAN_HTTP_PROXY_PORT:-8888}:8080"
       # Web 管理界面端口
-      - "8081:8081"
+      - "${LAN_WEB_PORT:-8081}:8081"
     volumes:
       # 配置文件挂载
       - ./config:/app/config
@@ -27,31 +27,34 @@ services:
       - ~/.ssh:/root/.ssh:ro
       # 持久化数据
       - sshproxy_data:/app/data
+    extra_hosts:
+      # 使容器内可以通过 host.docker.internal 访问宿主机
+      - "host.docker.internal:host-gateway"
     environment:
       # 无头模式
       - QT_QPA_PLATFORM=offscreen
       # 代理端口配置
       - SOCKS5_PORT=1080
       - HTTP_PROXY_PORT=8080
-      # 映射后的主机端口
-      - SOCKS5_HOST_PORT=1081
-      - HTTP_PROXY_HOST_PORT=8888
+      # 映射后的主机端口 (与 ports 配置保持一致)
+      - SOCKS5_HOST_PORT=${LAN_SOCKS5_PORT:-1080}
+      - HTTP_PROXY_HOST_PORT=${LAN_HTTP_PROXY_PORT:-8888}
       # 日志级别 (生产环境建议 INFO)
       - LOG_LEVEL=INFO
       # Web管理界面认证 (必须修改！)
-      - SSHPROXY_WEB_USERNAME=admin
-      - SSHPROXY_WEB_PASSWORD=changeme123
+      - SSHPROXY_WEB_USERNAME=${LAN_WEB_USERNAME:-admin}
+      - SSHPROXY_WEB_PASSWORD=${LAN_WEB_PASSWORD:-changeme123}
       # Fernet 加密密钥 (必须修改！)
       # 生成方式: python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
-      - SSHPROXY_FERNET_KEY=your-fernet-key-here
+      - SSHPROXY_FERNET_KEY=${LAN_FERNET_KEY:-}
       # IP访问控制 (留空则允许所有IP访问)
       # 格式: CIDR列表，逗号分隔，如 "192.168.1.0/24,10.0.0.0/8"
       # 注意: Docker容器内看到的客户端IP是容器网络内的IP
       #       如需正确获取客户端真实IP，需要在路由器做端口映射时使用 X-Forwarded-For
-      - SSHPROXY_ALLOWED_CLIENTS=
+      - SSHPROXY_ALLOWED_CLIENTS=${LAN_ALLOWED_CLIENTS:-}
       # CORS配置 (如需跨域访问Web管理界面)
       # 格式: 逗号分隔的域名列表，如 "http://192.168.1.100,http://localhost"
-      - SSHPROXY_CORS_ORIGINS=
+      - SSHPROXY_CORS_ORIGINS=${LAN_CORS_ORIGINS:-}
     command: ["python", "main.py", "--web-manager", "--web-port", "8081", "--auto-start"]
     restart: unless-stopped
     # 局域网使用 bridge 网络，容器可从宿主机和其他容器访问

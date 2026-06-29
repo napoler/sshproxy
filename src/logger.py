@@ -43,29 +43,37 @@ class Logger:
         # 创建logger
         self.logger = logging.getLogger('sshproxy')
         self.logger.setLevel(self.log_level)
-        
+
         # 避免重复添加handler
         if self.logger.handlers:
             return
-        
+
+        # 添加敏感数据过滤器，防止密码/密钥等泄露到日志中
+        try:
+            from .secure_logger import SensitiveDataFilter
+            self.logger.addFilter(SensitiveDataFilter())
+        except ImportError:
+            # 如果 secure_logger 不可用，跳过（不影响功能）
+            pass
+
         # 创建文件handler
         log_file = os.path.join(self.log_dir, f"sshproxy_{datetime.now().strftime('%Y%m%d')}.log")
         file_handler = logging.FileHandler(log_file, encoding='utf-8')
         file_handler.setLevel(self.log_level)
-        
+
         # 创建控制台handler
         console_handler = logging.StreamHandler()
         console_handler.setLevel(self.log_level)
-        
+
         # 创建formatter
         formatter = logging.Formatter(
             '%(asctime)s - %(name)s - %(levelname)s - %(message)s',
             datefmt='%Y-%m-%d %H:%M:%S'
         )
-        
+
         file_handler.setFormatter(formatter)
         console_handler.setFormatter(formatter)
-        
+
         # 添加handler到logger
         self.logger.addHandler(file_handler)
         self.logger.addHandler(console_handler)

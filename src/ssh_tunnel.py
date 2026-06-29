@@ -35,7 +35,7 @@ def _check_ip_access(client_ip: str, allowed_clients: str) -> bool:
             - 具体IP: 192.168.1.100
             - CIDR: 192.168.1.0/24
             - 域名: localhost
-            - 空字符串: 表示允许所有
+            - 空字符串: 表示拒绝所有（白名单模式，需显式配置）
 
     Returns:
         True表示允许访问，False表示拒绝
@@ -114,7 +114,7 @@ class TunnelConfig:
     remote_host: str = "127.0.0.1"
     remote_port: int = 0
     tunnel_type: str = "local"  # "local", "remote", "socks5", "http"
-    socks5_bind_address: str = "0.0.0.0"  # SOCKS5绑定地址（0.0.0.0支持局域网访问）
+    socks5_bind_address: str = "127.0.0.1"  # SOCKS5绑定地址（默认仅本地，需局域网访问时显式配置 0.0.0.0）
     socks5_auth_enabled: bool = False  # SOCKS5是否启用认证
     socks5_username: str = ""  # SOCKS5用户名
     socks5_password: str = ""  # SOCKS5密码
@@ -136,14 +136,6 @@ class TunnelConfig:
     keepalive_interval: int = 10      # Keepalive间隔(秒，0=禁用)
     health_check_interval: int = 30    # 健康检查间隔(秒)
     # 高可用负载均衡配置
-    ha_mode: str = "disabled"  # 高可用模式: disabled, active_passive, active_active
-    ha_group_id: str = ""  # 高可用组ID，同一组内的隧道实现高可用
-    ha_priority: int = 100  # 主备优先级，1-100，1为最高优先级
-    ha_health_check_type: str = "port"  # 健康检查类型: port, tcp, http
-    ha_health_check_url: str = ""  # HTTP健康检查URL（当health_check_type为http时使用）
-    ha_failover_threshold: int = 3  # 故障转移阈值（连续失败次数）
-    ha_recovery_threshold: int = 2  # 恢复阈值（连续成功次数）
-    ha_bind_local_address: str = ""  # 负载均衡时本地绑定地址（用于active_active模式多出口）
 
     def get_password(self) -> str:
         """安全地获取密码
@@ -270,11 +262,16 @@ class TunnelConfig:
         try:
             return fernet.decrypt(encrypted.encode()).decode()
         except Exception:
-            # 回退到旧 base64+salt 格式（向后兼容）
+            # 回退到旧 base64+salt 格式（向后兼容，已废弃）
             try:
                 decoded = base64.b64decode(encrypted.encode()).decode()
                 salt = "sshproxy_salt_2024"
                 if decoded.endswith(salt):
+                    logger.warning(
+                        f"[SECURITY] 检测到使用已废弃的旧密码格式（硬编码盐值），"
+                        f"隧道: {getattr(self, 'name', 'unknown')}。"
+                        f"建议在下次保存时自动迁移到 Fernet 加密格式。"
+                    )
                     return decoded[:-len(salt)]
                 return decoded
             except Exception:
@@ -294,8 +291,10 @@ class TunnelConfig:
             raise ValueError("SSH主机地址不能为空")
         if self.local_port <= 0 or self.local_port > 65535:
             raise ValueError("本地端口必须在1-65535范围内")
-        if self.remote_port <= 0 or self.remote_port > 65535:
-            raise ValueError("远程端口必须在1-65535范围内")
+        # Only validate remote_port for tunnel types that require it
+        if self.tunnel_type in ("local", "remote"):
+            if self.remote_port <= 0 or self.remote_port > 65535:
+                raise ValueError("远程端口必须在1-65535范围内")
 
 
 class PortChecker:
@@ -431,6 +430,9 @@ class SOCKS5Server:
         self.stop_event = threading.Event()
         self.client_threads = []
         self.threads_lock = threading.Lock()
+        # 使用共享字典映射 socket fd -> ssh channel (socket对象不支持setattr)
+        self._channel_map: Dict[int, paramiko.Channel] = {}
+        self._channel_lock = threading.Lock()
     
     def start(self):
         """启动SOCKS5代理服务器"""
@@ -523,19 +525,27 @@ class SOCKS5Server:
             # SOCKS5握手
             if not self._socks5_handshake(client_socket):
                 return
-            
+
             # 处理SOCKS5请求
             if not self._socks5_request(client_socket):
                 return
-            
-            # 获取SSH channel引用
-            ssh_channel = getattr(client_socket, 'ssh_channel', None)
+
+            # 获取SSH channel引用（从共享字典）
+            fd = client_socket.fileno()
+            with self._channel_lock:
+                ssh_channel = self._channel_map.get(fd)
             logger.debug(f"_handle_client: ssh_channel={ssh_channel}, closed={ssh_channel.closed if ssh_channel else 'N/A'}")
 
             # 开始转发数据
             self._forward_data(client_socket)
             logger.debug(f"_handle_client: _forward_data returned")
-            
+
+            # 确保客户端 socket 被关闭
+            try:
+                client_socket.close()
+            except Exception:
+                pass
+
         except Exception as e:
             logger.debug(f"处理客户端 {client_address} 时出错: {e}")
         finally:
@@ -545,7 +555,15 @@ class SOCKS5Server:
                     ssh_channel.close()
                 except Exception:
                     pass
-            
+
+            # 清理channel映射
+            try:
+                fd = client_socket.fileno()
+                with self._channel_lock:
+                    self._channel_map.pop(fd, None)
+            except Exception:
+                pass
+
             # 确保客户端socket被关闭
             try:
                 client_socket.close()
@@ -688,102 +706,122 @@ class SOCKS5Server:
             except Exception as e:
                 # 连接失败，发送适当的错误码
                 logger.debug(f"SOCKS5: 连接失败 {dst_addr}:{dst_port} - {e}")
-                
+
                 # 根据错误类型发送不同的错误码
                 error_msg = str(e).lower()
                 if "name or service not known" in error_msg or "host" in error_msg:
-                    # 主机无法解析
-                    client_socket.send(b'\x05\x04\x00\x01\x00\x00\x00\x00\x00\x00')
+                    resp_code = b'\x05\x04\x00\x01\x00\x00\x00\x00\x00\x00'
                 elif "connection refused" in error_msg:
-                    # 连接被拒绝
-                    client_socket.send(b'\x05\x05\x00\x01\x00\x00\x00\x00\x00\x00')
+                    resp_code = b'\x05\x05\x00\x01\x00\x00\x00\x00\x00\x00'
                 elif "timeout" in error_msg:
-                    # 连接超时
-                    client_socket.send(b'\x05\x06\x00\x01\x00\x00\x00\x00\x00\x00')
+                    resp_code = b'\x05\x06\x00\x01\x00\x00\x00\x00\x00\x00'
                 else:
-                    # 一般连接失败
-                    client_socket.send(b'\x05\x01\x00\x01\x00\x00\x00\x00\x00\x00')
+                    resp_code = b'\x05\x01\x00\x01\x00\x00\x00\x00\x00\x00'
+
+                try:
+                    client_socket.sendall(resp_code)
+                except Exception:
+                    pass
                 return False
             
-            # 发送成功响应 (正确的SOCKS5响应格式)
-            # VER REP RSV ATYP BND.ADDR BND.PORT
-            client_socket.send(b'\x05\x00\x00\x01\x00\x00\x00\x00\x00\x00')
-            
-            # 保存channel供后续使用
-            client_socket.ssh_channel = channel
+            # 保存channel到共享字典 (socket不支持setattr)
+            fd = client_socket.fileno()
+            with self._channel_lock:
+                self._channel_map[fd] = channel
+
+            # 发送SOCKS5成功响应
+            try:
+                client_socket.send(b'\x05\x00\x00\x01\x00\x00\x00\x00\x00\x00')
+            except Exception:
+                pass
+
             return True
             
         except Exception:
             return False
     
     def _forward_data(self, client_socket: socket.socket):
-        """转发数据 - 使用轮询方式处理SSH channel和socket"""
+        """转发数据 - 使用双线程分别处理双向数据流"""
         channel = None
         try:
-            channel = client_socket.ssh_channel
+            fd = client_socket.fileno()
+            with self._channel_lock:
+                channel = self._channel_map.get(fd)
             logger.debug(f"_forward_data: started, channel={channel}, closed={channel.closed if channel else 'N/A'}")
+
+            if not channel:
+                logger.debug("_forward_data: no channel, exiting")
+                return
 
             # 设置 socket 超时，以便可以定期检查 stop_event
             client_socket.settimeout(0.3)
+            channel.settimeout(0.3)
 
-            while not self.stop_event.is_set():
-                try:
-                    # 从客户端读取数据，发送到远程
+            # 启动两个独立的转发线程，避免单向阻塞影响另一方
+            forward_stop = threading.Event()
+            # 用于通知channel-to-client线程：SOCKS5响应已发送，可以开始转发
+            socks5_response_sent = threading.Event()
+            # 用于通知client->channel线程：SOCKS5响应已发送，可以开始读取客户端数据
+            client_data_ready = threading.Event()
+
+            def forward_client_to_channel():
+                """客户端 -> SSH channel"""
+                # 等待SOCKS5响应被客户端消费后再开始读取
+                # 避免转发线程的recv()吃掉发送给客户端的SOCKS5错误响应
+                client_data_ready.wait()
+                while not forward_stop.is_set() and not client_socket.closed:
                     try:
                         data = client_socket.recv(4096)
                         if data:
-                            logger.debug(f"_forward_data: received {len(data)} bytes from client")
-                            if channel and not channel.closed:
-                                sent = channel.send(data)
-                                logger.debug(f"_forward_data: sent {sent} bytes to channel")
+                            if not channel.closed:
+                                channel.send(data)
                         else:
-                            # 客户端关闭连接
-                            logger.debug(f"_forward_data: client closed connection")
                             break
                     except socket.timeout:
-                        pass  # 正常超时，继续循环
-                    except (ConnectionError, OSError) as e:
-                        logger.debug(f"_forward_data: client recv error {e}")
+                        pass
+                    except (ConnectionError, OSError):
                         break
 
-                    # 从远程读取数据，发送到客户端
-                    # 注意：Paramiko channel.recv() 在没有数据时会阻塞
-                    # 我们使用超时来避免永久阻塞，同时定期检查 stop_event
-                    if channel and not channel.closed:
-                        try:
-                            # 使用 channel.recv() 带超时，代替 select.select()
-                            # channel.status_event 是 Paramiko 内部的事件对象
-                            # 当 channel 有数据可读时会被设置
-                            channel.settimeout(0.3)  # 设置 channel 的超时
-                            try:
-                                data = channel.recv(4096)
-                                if data:
-                                    logger.debug(f"_forward_data: received {len(data)} bytes from channel")
-                                    client_socket.sendall(data)
-                                    logger.debug(f"_forward_data: sent {len(data)} bytes to client")
-                                else:
-                                    # SSH channel 关闭
-                                    logger.debug(f"_forward_data: channel closed by remote")
-                                    break
-                            except socket.timeout:
-                                # 正常超时，没有数据，继续循环
-                                pass
-                        except Exception as e:
-                            logger.debug(f"_forward_data: channel recv error: {e}")
+            def forward_channel_to_client():
+                """SSH channel -> 客户端"""
+                # 等待SOCKS5成功响应发送完毕后再开始转发
+                # 避免SSH banner与SOCKS5 BIND.REPLY混合
+                socks5_response_sent.wait(timeout=2)
+                while not forward_stop.is_set() and not channel.closed:
+                    try:
+                        data = channel.recv(4096)
+                        if data:
+                            client_socket.sendall(data)
+                        else:
                             break
+                    except socket.timeout:
+                        pass
+                    except Exception:
+                        break
 
-                except Exception as e:
-                    logger.debug(f"_forward_data: inner loop error {e}")
-                    break
+            t1 = threading.Thread(target=forward_client_to_channel, daemon=True)
+            t2 = threading.Thread(target=forward_channel_to_client, daemon=True)
+            t1.start()
+            t2.start()
+
+            # 短暂延迟确保SOCKS5响应已发送给客户端并被读取
+            time.sleep(0.01)
+            socks5_response_sent.set()
+            client_data_ready.set()
+
+            t1.join()
+            t2.join()
 
         except Exception as e:
             logger.debug(f"数据转发错误: {e}")
         finally:
-            # 确保资源被正确清理
+            # 确保资源被正确清理 — 通过channel_map查找
             try:
-                if hasattr(client_socket, 'ssh_channel') and client_socket.ssh_channel:
-                    if not client_socket.ssh_channel.closed:
-                        client_socket.ssh_channel.close()
+                fd = client_socket.fileno()
+                with self._channel_lock:
+                    ch = self._channel_map.pop(fd, None)
+                if ch and not ch.closed:
+                    ch.close()
             except Exception:
                 pass
 
@@ -830,6 +868,9 @@ class HTTPProxyServer:
         self.stop_event = threading.Event()
         self.client_threads: List[threading.Thread] = []
         self.threads_lock = threading.Lock()
+        # 使用共享字典映射 socket fd -> ssh channel (socket对象不支持setattr)
+        self._channel_map: Dict[int, paramiko.Channel] = {}
+        self._channel_lock = threading.Lock()
 
     def start(self) -> bool:
         """启动 HTTP 代理服务器"""
@@ -929,8 +970,10 @@ class HTTPProxyServer:
             if not target_host:
                 return
 
-            # 获取 SSH channel 引用
-            ssh_channel = getattr(client_socket, 'ssh_channel', None)
+            # 获取 SSH channel 引用（从共享字典）
+            fd = client_socket.fileno()
+            with self._channel_lock:
+                ssh_channel = self._channel_map.get(fd)
 
             # 开始转发数据
             self._forward_data(client_socket)
@@ -945,6 +988,14 @@ class HTTPProxyServer:
                         ssh_channel.close()
                 except Exception:
                     pass
+
+            # 清理channel映射
+            try:
+                fd = client_socket.fileno()
+                with self._channel_lock:
+                    self._channel_map.pop(fd, None)
+            except Exception:
+                pass
 
             # 确保客户端 socket 被关闭
             try:
@@ -1081,8 +1132,10 @@ class HTTPProxyServer:
                 self._send_response(client_socket, status_code, reason, str(e))
                 return None, 0, True
 
-            # 保存 channel 供后续使用
-            client_socket.ssh_channel = channel
+            # 保存 channel 到共享字典供后续使用
+            fd = client_socket.fileno()
+            with self._channel_lock:
+                self._channel_map[fd] = channel
 
             # 发送成功响应
             response = "HTTP/1.1 200 Connection Established\r\n\r\n"
@@ -1167,54 +1220,77 @@ class HTTPProxyServer:
             pass
 
     def _forward_data(self, client_socket: socket.socket):
-        """转发客户端与 SSH channel 之间的数据"""
+        """转发客户端与 SSH channel 之间的数据 — 双线程模式"""
         channel = None
         try:
-            channel = client_socket.ssh_channel
+            fd = client_socket.fileno()
+            with self._channel_lock:
+                channel = self._channel_map.get(fd)
 
-            # 构建 select 监控的 socket 列表，channel 可能为 None
-            sockets_to_check = [client_socket] if channel is None else [client_socket, channel]
-            sockets_to_watch = sockets_to_check.copy()
+            if not channel:
+                return
 
-            while not self.stop_event.is_set():
-                # 使用 select 检查可读的套接字
-                readable, _, exceptional = select.select(
-                    sockets_to_check, [], sockets_to_watch, 1.0
-                )
+            # 设置 socket 超时，以便可以定期检查 stop_event
+            client_socket.settimeout(0.3)
+            channel.settimeout(0.3)
 
-                if exceptional:
-                    break
+            forward_stop = threading.Event()
+            http_response_sent = threading.Event()
+            client_data_ready = threading.Event()
 
-                for sock in readable:
-                    if sock is client_socket:
-                        # 从客户端读取数据，发送到远程
-                        try:
-                            data = client_socket.recv(4096)
-                            if not data:
-                                break
-                            if channel and not channel.closed:
+            def forward_client_to_channel():
+                # 等待HTTP响应被客户端消费后再开始读取
+                client_data_ready.wait()
+                while not forward_stop.is_set() and not client_socket.closed:
+                    try:
+                        data = client_socket.recv(4096)
+                        if data:
+                            if not channel.closed:
                                 channel.send(data)
-                        except (ConnectionError, OSError):
+                        else:
                             break
+                    except socket.timeout:
+                        pass
+                    except (ConnectionError, OSError):
+                        break
 
-                    elif sock is channel:
-                        # 从远程读取数据，发送到客户端
-                        try:
-                            data = channel.recv(4096)
-                            if not data:
-                                break
-                            client_socket.send(data)
-                        except (ConnectionError, OSError):
+            def forward_channel_to_client():
+                # 等待HTTP 200响应发送完毕后再开始转发
+                http_response_sent.wait(timeout=0.5)
+                while not forward_stop.is_set() and not channel.closed:
+                    try:
+                        data = channel.recv(4096)
+                        if data:
+                            client_socket.sendall(data)
+                        else:
                             break
+                    except socket.timeout:
+                        pass
+                    except Exception:
+                        break
+
+            t1 = threading.Thread(target=forward_client_to_channel, daemon=True)
+            t2 = threading.Thread(target=forward_channel_to_client, daemon=True)
+            t1.start()
+            t2.start()
+
+            time.sleep(0.01)
+            http_response_sent.set()
+            client_data_ready.set()
+
+            t1.join()
+            t2.join()
 
         except Exception as e:
             logger.error(f"HTTP代理数据转发错误: {e}")
         finally:
-            # 确保资源被正确清理
+            # 确保资源被正确清理 — 通过channel_map查找
             try:
-                if hasattr(client_socket, 'ssh_channel') and client_socket.ssh_channel:
-                    if not client_socket.ssh_channel.closed:
-                        client_socket.ssh_channel.close()
+                fd = client_socket.fileno()
+                with self._channel_lock:
+                    ch = self._channel_map.pop(fd, None)
+                if ch and not ch.closed:
+                    ch.close()
             except Exception:
                 pass
 
@@ -1348,7 +1424,7 @@ class SSHTunnel:
         self.port_info = None
         self.socks5_server = None
         self.http_proxy_server = None
-        self.health_check_enabled: bool = False
+        self.health_check_enabled: bool = config.health_check_interval > 0
         self.health_check_interval: int = config.health_check_interval
         self.last_heartbeat: float = time.time()
         self.health_check_thread: Optional[threading.Thread] = None
@@ -1373,12 +1449,20 @@ class SSHTunnel:
                     self.ssh_client.load_host_keys(known_hosts)
                     self.ssh_client.set_missing_host_key_policy(paramiko.RejectPolicy())
                 else:
-                    # 无known_hosts时使用WarnPolicy（记录警告但不自动接受）
-                    self.ssh_client.set_missing_host_key_policy(paramiko.WarningPolicy())
-                    logger.warning(f"未配置已知主机密钥文件，接受SSH连接 {self.config.ssh_host}，请配置SSHPROXY_KNOWN_HOSTS")
+                    # 无known_hosts时使用RejectPolicy（安全优先）
+                    # 首次连接需用户手动确认主机密钥指纹
+                    self.ssh_client.set_missing_host_key_policy(paramiko.RejectPolicy())
+                    logger.warning(
+                        f"未配置已知主机密钥文件（SSHPROXY_KNOWN_HOSTS），"
+                        f"拒绝SSH连接 {self.config.ssh_host}。"
+                        f"请配置known_hosts文件或首次连接时需手动确认主机密钥指纹。"
+                    )
             except Exception as e:
-                logger.warning(f"加载已知主机密钥失败: {e}，使用AutoAddPolicy")
-                self.ssh_client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
+                logger.error(f"加载已知主机密钥失败: {e}，拒绝SSH连接 {self.config.ssh_host}")
+                raise Exception(
+                    f"无法加载已知主机密钥文件: {e}。"
+                    f"请配置SSHPROXY_KNOWN_HOSTS环境变量指向有效的known_hosts文件。"
+                )
             
             connect_kwargs = {
                 "hostname": self.config.ssh_host,
@@ -1479,8 +1563,15 @@ class SSHTunnel:
                     allowed_clients=allowed_clients
                 )
                 self.http_proxy_server.start()
+            elif self.config.tunnel_type == "remote":
+                # 远程端口转发：在SSH服务器端监听，转发到本地
+                self.transport.request_port_forward(
+                    self.config.remote_host,
+                    self.config.remote_port,
+                    (self.config.local_host, self.config.local_port)
+                )
             else:
-                # 创建传统端口转发
+                # 创建传统本地端口转发
                 self.transport.request_port_forward(
                     self.config.local_host,
                     self.config.local_port,

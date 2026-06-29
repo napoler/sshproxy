@@ -53,8 +53,9 @@ def setup_environment():
         os.environ.setdefault("SSHPROXY_LOG_DIR", str(project_root / "logs"))
     
     # 解决OpenGL警告问题
-    # 强制使用软件渲染，避免在无头环境中出现OpenGL警告
-    os.environ.setdefault("QT_QPA_PLATFORM", "xcb")
+    # 优先使用环境变量设置，仅在未设置时使用默认值
+    # Docker 环境中应设置 QT_QPA_PLATFORM=offscreen
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     os.environ.setdefault("QT_OPENGL", "software")
     os.environ.setdefault("QT_XCB_FORCE_SOFTWARE_OPENGL", "1")
     os.environ.setdefault("LIBGL_ALWAYS_SOFTWARE", "1")
@@ -225,7 +226,7 @@ def auto_start_tunnels(config_path: str):
         return None
 
 
-def start_web_manager(port: int, config_path: str):
+def start_web_manager(port: int, config_path: str, tunnel_manager=None):
     """启动Web管理界面"""
     try:
         from src.web_manager import run_web_manager
@@ -235,9 +236,12 @@ def start_web_manager(port: int, config_path: str):
 
         # 创建管理器实例
         config_manager = ConfigManager(config_path)
-        tunnel_manager = TunnelManager()
 
-        # 加载已有配置
+        # 如果已有TunnelManager（来自auto_start），则复用
+        if tunnel_manager is None:
+            tunnel_manager = TunnelManager()
+
+        # 加载已有配置到TunnelManager
         tunnels = config_manager.load_tunnels()
         for tunnel_config in tunnels:
             tunnel_manager.add_tunnel(tunnel_config)
@@ -294,7 +298,7 @@ def main():
 
         # Web管理界面模式
         if args.web_manager:
-            start_web_manager(args.web_port, args.config)
+            start_web_manager(args.web_port, args.config, tunnel_manager)
             # Web管理器在后台线程运行，需要保持主进程活跃
             logger.info("Web管理界面运行中，按 Ctrl+C 停止")
             try:

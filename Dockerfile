@@ -1,5 +1,5 @@
 # SSHProxy Docker Image
-FROM python:3.9-slim
+FROM python:3.12-slim
 
 # 安装 PyQt5 无头模式所需的系统依赖
 RUN apt-get update && apt-get install -y --no-install-recommends \

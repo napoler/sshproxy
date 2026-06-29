@@ -1,3 +1,4 @@
+from dataclasses import asdict
 import json
 import logging
 import os
@@ -146,15 +147,6 @@ class ConfigManager:
                 "socket_timeout": tunnel.socket_timeout,
                 "keepalive_interval": tunnel.keepalive_interval,
                 "health_check_interval": tunnel.health_check_interval,
-                # 高可用配置
-                "ha_mode": tunnel.ha_mode,
-                "ha_group_id": tunnel.ha_group_id,
-                "ha_priority": tunnel.ha_priority,
-                "ha_health_check_type": tunnel.ha_health_check_type,
-                "ha_health_check_url": tunnel.ha_health_check_url,
-                "ha_failover_threshold": tunnel.ha_failover_threshold,
-                "ha_recovery_threshold": tunnel.ha_recovery_threshold,
-                "ha_bind_local_address": tunnel.ha_bind_local_address,
             }
 
             tunnels_data.append(tunnel_data)
@@ -162,17 +154,49 @@ class ConfigManager:
         config["tunnels"] = tunnels_data
         return self.save_config(config)
     
-    def add_tunnel_to_group(self, tunnel_name: str):
-        """添加隧道到组"""
-        if tunnel_name not in self.tunnels:
-            self.tunnels.append(tunnel_name)
+    def add_tunnel(self, config) -> bool:
+        """添加单个隧道到配置"""
+        try:
+            config_data = self.load_config()
+            tunnel_dict = asdict(config)
+            config_data.setdefault("tunnels", []).append(tunnel_dict)
+            return self.save_config(config_data)
+        except Exception as e:
+            logger.error(f"添加隧道失败: {e}")
+            return False
     
-    def remove_tunnel_from_group(self, tunnel_name: str):
-        """从组中移除隧道"""
-        if tunnel_name in self.tunnels:
-            self.tunnels.remove(tunnel_name)
+    def update_tunnel(self, name: str, config) -> bool:
+        """更新单个隧道配置"""
+        try:
+            config_data = self.load_config()
+            tunnels = config_data.get("tunnels", [])
+            for i, t in enumerate(tunnels):
+                if t["name"] == name:
+                    tunnels[i] = asdict(config)
+                    config_data["tunnels"] = tunnels
+                    return self.save_config(config_data)
+            logger.error(f"隧道 '{name}' 不存在，无法更新")
+            return False
+        except Exception as e:
+            logger.error(f"更新隧道失败: {e}")
+            return False
     
-    
+    def remove_tunnel(self, name: str) -> bool:
+        """移除单个隧道"""
+        try:
+            config_data = self.load_config()
+            original_count = len(config_data.get("tunnels", []))
+            config_data["tunnels"] = [
+                t for t in config_data.get("tunnels", []) if t["name"] != name
+            ]
+            if len(config_data["tunnels"]) == original_count:
+                logger.error(f"隧道 '{name}' 不存在，无法删除")
+                return False
+            return self.save_config(config_data)
+        except Exception as e:
+            logger.error(f"删除隧道失败: {e}")
+            return False
+
     
     def export_config(self, export_file: str, tunnels: List[TunnelConfig]) -> bool:
         """导出配置到指定文件"""
@@ -238,7 +262,7 @@ class DefaultConfigGenerator:
             "ssh_username": "your-username",
             "ssh_password": "",
             "ssh_key_file": "",
-            "local_host": "0.0.0.0",
+            "local_host": "127.0.0.1",
             "local_port": 1080,
             "remote_host": "127.0.0.1",
             "remote_port": 80,
@@ -260,7 +284,7 @@ class DefaultConfigGenerator:
             "ssh_username": "your-username",
             "ssh_password": "",
             "ssh_key_file": "",
-            "local_host": "0.0.0.0",
+            "local_host": "127.0.0.1",
             "local_port": 8080,
             "remote_host": "127.0.0.1",
             "remote_port": 80,
@@ -312,12 +336,12 @@ class DefaultConfigGenerator:
             "ssh_username": "user",
             "ssh_password": "",
             "ssh_key_file": "",
-            "local_host": "0.0.0.0",  # 绑定0.0.0.0支持局域网
+            "local_host": "127.0.0.1",  # 绑定0.0.0.0支持局域网
             "local_port": 1080,
             "remote_host": "127.0.0.1",
             "remote_port": 80,
             "tunnel_type": "socks5",
-            "socks5_bind_address": "0.0.0.0",  # 支持局域网访问
+            "socks5_bind_address": "127.0.0.1",  # 默认仅本地，需局域网访问时显式配置 0.0.0.0
             "socks5_auth_enabled": False,
             "socks5_username": "",
             "socks5_password": "",
@@ -334,7 +358,7 @@ class DefaultConfigGenerator:
             "ssh_username": "user",
             "ssh_password": "",
             "ssh_key_file": "",
-            "local_host": "0.0.0.0",  # 绑定0.0.0.0支持局域网
+            "local_host": "127.0.0.1",  # 绑定0.0.0.0支持局域网
             "local_port": 8080,
             "remote_host": "127.0.0.1",
             "remote_port": 80,
@@ -435,7 +459,7 @@ class DefaultConfigGenerator:
             "description": "支持SSH隧道的SOCKS5代理，可用于浏览器或应用代理",
             "tunnel_type": "socks5",
             "default_local_port": 1080,
-            "default_bind": "0.0.0.0"
+            "default_bind": "127.0.0.1"
         })
 
         # HTTP代理示例
@@ -469,164 +493,3 @@ class DefaultConfigGenerator:
 
         return all_samples
 
-
-class TunnelGroup:
-    """隧道组管理"""
-    def __init__(self, name: str):
-        self.name = name
-        self.tunnels: List[str] = []  # 隧道名称列表
-    
-    def add_tunnel(self, tunnel_name: str):
-        if tunnel_name not in self.tunnels:
-            self.tunnels.append(tunnel_name)
-    
-    def remove_tunnel(self, tunnel_name: str):
-        if tunnel_name in self.tunnels:
-            self.tunnels.remove(tunnel_name)
-    
-    def to_dict(self) -> Dict[str, Any]:
-        return {
-            "name": self.name,
-            "tunnels": self.tunnels
-        }
-
-
-class MultiTunnelManager(TunnelManager):
-    """多隧道管理器，扩展基础隧道管理器"""
-    
-    def __init__(self):
-        super().__init__()
-        self.config_manager = ConfigManager()
-        self.groups: Dict[str, TunnelGroup] = {}
-        self.load_tunnels_from_config()
-        self.load_groups_from_config()
-    
-    def load_tunnels_from_config(self):
-        """从配置文件加载隧道"""
-        tunnel_configs = self.config_manager.load_tunnels()
-        for config in tunnel_configs:
-            self.add_tunnel(config)
-    
-    def save_tunnels_to_config(self):
-        """保存隧道到配置文件"""
-        tunnel_configs = []
-        for tunnel in self.tunnels.values():
-            tunnel_configs.append(tunnel.config)
-        self.config_manager.save_tunnels(tunnel_configs)
-    
-    def load_groups_from_config(self):
-        """从配置文件加载隧道组"""
-        config = self.config_manager.load_config()
-        groups_data = config.get("groups", {})
-        
-        for group_name, group_data in groups_data.items():
-            group = TunnelGroup(group_name)
-            group.tunnels = group_data.get("tunnels", [])
-            self.groups[group_name] = group
-    
-    def save_groups_to_config(self):
-        """保存隧道组到配置文件"""
-        config = self.config_manager.load_config()
-        groups_data = {}
-        
-        for group_name, group in self.groups.items():
-            groups_data[group_name] = group.to_dict()
-        
-        config["groups"] = groups_data
-        self.config_manager.save_config(config)
-    
-    def create_group(self, name: str) -> bool:
-        """创建隧道组"""
-        if name in self.groups:
-            return False
-        
-        self.groups[name] = TunnelGroup(name)
-        self.save_groups_to_config()
-        return True
-    
-    def delete_group(self, name: str) -> bool:
-        """删除隧道组"""
-        if name not in self.groups:
-            return False
-        
-        del self.groups[name]
-        self.save_groups_to_config()
-        return True
-    
-    def add_tunnel_to_group(self, tunnel_name: str, group_name: str) -> bool:
-        """添加隧道到组"""
-        if group_name not in self.groups or tunnel_name not in self.tunnels:
-            return False
-        
-        self.groups[group_name].add_tunnel(tunnel_name)
-        self.save_groups_to_config()
-        return True
-    
-    def remove_tunnel_from_group(self, tunnel_name: str, group_name: str) -> bool:
-        """从组中移除隧道"""
-        if group_name not in self.groups:
-            return False
-        
-        self.groups[group_name].remove_tunnel(tunnel_name)
-        self.save_groups_to_config()
-        return True
-    
-    def start_group(self, group_name: str) -> int:
-        """启动组内所有隧道"""
-        if group_name not in self.groups:
-            return 0
-        
-        group = self.groups[group_name]
-        success_count = 0
-        
-        for tunnel_name in group.tunnels:
-            if self.start_tunnel(tunnel_name):
-                success_count += 1
-        
-        return success_count
-    
-    def stop_group(self, group_name: str) -> int:
-        """停止组内所有隧道"""
-        if group_name not in self.groups:
-            return 0
-        
-        group = self.groups[group_name]
-        success_count = 0
-        
-        for tunnel_name in group.tunnels:
-            if self.stop_tunnel(tunnel_name):
-                success_count += 1
-        
-        return success_count
-    
-    def get_group_status(self, group_name: str) -> Optional[Dict[str, dict]]:
-        """获取组内隧道状态"""
-        if group_name not in self.groups:
-            return None
-        
-        group = self.groups[group_name]
-        status = {}
-        
-        for tunnel_name in group.tunnels:
-            if tunnel_name in self.tunnels:
-                tunnel = self.tunnels[tunnel_name]
-                status[tunnel_name] = {
-                    "status": tunnel.status.value,
-                    "config": tunnel.config,
-                    "error": tunnel.error_message
-                }
-        
-        return status
-    
-    def get_all_groups(self) -> Dict[str, Dict[str, Any]]:
-        """获取所有组信息"""
-        groups_info = {}
-        
-        for group_name, group in self.groups.items():
-            groups_info[group_name] = {
-                "name": group.name,
-                "tunnels": group.tunnels,
-                "status": self.get_group_status(group_name)
-            }
-        
-        return groups_info
